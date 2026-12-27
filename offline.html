@@ -1,0 +1,2285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Portugal Código do Trabalho final pay &amp; statutory severance calculator: unused vacation, proportional 13th/14th subsídios, 30/60-day notice, and 14/24 days per year severance (post-2023 Agenda do Trabalho Digno). 100% local and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PT Rescisão &amp; Severance">
+  <meta property="og:description" content="Calculate Portugal final pay, unused vacation, 13th/14th subsídios, notice periods, and 14 days/year statutory severance offline.">
+  <title>PT Rescisão &amp; Severance</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efede4;
+  --ink: #1f2a24;
+  --ink-muted: #556359;
+  --accent: #1f4e5f;
+  --accent-soft: #e6eff2;
+  --accent-ink: #ffffff;
+  --ok: #2c5e4f;
+  --ok-bg: #e7f0ea;
+  --warn: #7d5314;
+  --warn-bg: #fef6df;
+  --warn-line: #dec176;
+  --danger: #942b2b;
+  --danger-bg: #fae9e9;
+  --line: #dad7cb;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 20px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(14px, 2.5svh, 28px); }
+}
+
+* { box-sizing: border-box; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#update[hidden] { display: none; }
+
+[hidden] { display: none !important; }
+@media screen {
+  .print-only { display: none !important; }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 70rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+.ico {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.brand-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: 1.06rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.region-pill {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.meta-ver {
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.byline { opacity: 0.85; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  padding: 8px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+button:hover, select:hover, #offline:hover {
+  background: #e5e2d5;
+}
+
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+#help {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 700;
+}
+
+.review-banner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  color: var(--warn);
+  font-size: 0.84rem;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+}
+
+.tabs button {
+  min-height: 44px;
+  border-radius: 9px;
+  background: transparent;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ink-muted);
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.panel {
+  display: none;
+  min-width: 0;
+  gap: 12px;
+}
+
+.panel.is-active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mobile-live-bar {
+  width: 100%;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: var(--radius);
+  text-align: left;
+}
+.mobile-live-bar:hover {
+  background: #194150;
+}
+.mlb-left, .mlb-right {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mlb-right {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.mlb-label {
+  font-size: 0.75rem;
+  opacity: 0.88;
+}
+.mlb-left strong {
+  font-size: 1.25rem;
+  line-height: 1.15;
+}
+.mlb-sub {
+  font-size: 0.78rem;
+  opacity: 0.9;
+}
+.mlb-arrow {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.hint {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+input[type="text"], input[type="number"], input[type="date"], select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+}
+
+.reason-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 9px;
+  min-height: 54px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+.seg-btn strong {
+  font-size: 0.84rem;
+  line-height: 1.2;
+}
+.seg-btn small {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  line-height: 1.2;
+}
+.seg-btn.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.seg-btn.is-selected small {
+  color: var(--accent);
+}
+
+.fields-2col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.tenure-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tenure-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.err-note {
+  font-size: 0.82rem;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.adv-details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 0 12px;
+}
+
+.adv-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  list-style: none;
+}
+.adv-details summary::after {
+  content: "+";
+  font-size: 1.1rem;
+  color: var(--ink-muted);
+}
+.adv-details[open] summary::after {
+  content: "−";
+}
+
+.adv-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 4px 0 12px;
+  border-top: 1px solid var(--line);
+}
+
+.checks-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.btn-primary:hover {
+  background: #183e4d;
+}
+
+.btn-secondary {
+  background: var(--surface-alt);
+  border-color: var(--line);
+  font-weight: 600;
+}
+
+.btn-ghost-danger {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--danger);
+  font-weight: 600;
+}
+.btn-ghost-danger:hover {
+  background: var(--danger-bg);
+}
+
+.hero-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-pill {
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.hero-total {
+  font-size: clamp(1.75rem, 3vw, 2.2rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+}
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.kpi-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 9px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.kpi-box span {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kpi-box strong {
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.breakdown-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+.breakdown-table th, .breakdown-table td {
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.breakdown-table th {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+.breakdown-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.breakdown-table .art-col {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.breakdown-table tr.is-zero td {
+  color: var(--ink-muted);
+  opacity: 0.72;
+}
+.breakdown-table tr.is-total td {
+  border-bottom: none;
+  border-top: 2px solid var(--ink);
+  font-weight: 700;
+  font-size: 0.92rem;
+  padding-top: 9px;
+}
+.breakdown-table tr.is-negative td.num {
+  color: var(--danger);
+}
+
+.law-notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  font-size: 0.78rem;
+}
+.law-notes p {
+  margin: 0;
+  padding: 6px 9px;
+  border-radius: 8px;
+}
+.note-muted { background: var(--bg); color: var(--ink-muted); }
+.note-info { background: var(--accent-soft); color: var(--accent); }
+.note-warn { background: var(--warn-bg); color: var(--warn); }
+
+.sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sheet-actions button {
+  white-space: nowrap;
+}
+.sheet-actions .btn-primary {
+  flex: 1 1 140px;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+dialog {
+  width: min(94vw, 34rem);
+  max-height: 88dvh;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 18px;
+}
+dialog::backdrop {
+  background: rgba(20, 28, 24, 0.45);
+}
+
+.dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+}
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+#close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 1.25rem;
+}
+
+.dialog-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.lang-wrap {
+  flex: 1 1 180px;
+}
+.guide-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 0.88rem;
+}
+.guide-body h3, .guide-body p {
+  margin: 0;
+}
+
+dialog h3 {
+  font-size: 0.92rem;
+  margin: 12px 0 4px;
+}
+dialog p {
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  margin: 4px 0 10px;
+}
+dialog details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 10px 0;
+}
+dialog summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+#pastVersions li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+#pastVersions li span {
+  display: flex;
+  gap: 6px;
+}
+#pastVersions li a {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  text-decoration: none;
+  color: var(--ink);
+}
+
+dialog footer {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.84rem;
+}
+.footer-links a {
+  color: var(--accent);
+}
+
+#toast {
+  position: fixed;
+  inset: max(12px, env(safe-area-inset-top, 0px)) 16px auto 16px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: min(92vw, 30rem);
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.86rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+#toast:not(:popover-open) {
+  display: none;
+}
+#toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.toast-undo {
+  min-height: 32px;
+  min-width: 44px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.toast-undo:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+@media (min-width: 560px) {
+  .fields-2col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .brand {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .tabs, .mobile-live-bar {
+    display: none;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    gap: 16px;
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .right-col {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .reason-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seg-btn {
+    min-height: 46px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .kpi-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .kpi-box {
+    padding: 6px 7px;
+  }
+  .breakdown-table {
+    font-size: 0.8rem;
+  }
+  .breakdown-table th, .breakdown-table td {
+    padding: 5px 3px;
+  }
+  .breakdown-table .art-col {
+    white-space: normal;
+    font-size: 0.7rem;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  :root {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --ink: #111111;
+    --ink-muted: #444444;
+    --line: #cccccc;
+  }
+  body {
+    background: #fff;
+    padding: 0;
+    display: block;
+  }
+  .app-header, .tabs, .mobile-live-bar, #panelCalc, .no-print, dialog, #toast {
+    display: none !important;
+  }
+  .workspace {
+    display: block;
+  }
+  #panelBreakdown {
+    display: block !important;
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .statement-card {
+    border: none;
+    padding: 0;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .doc-header {
+    border-bottom: 2px solid #111;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .doc-header h1 {
+    margin: 0;
+    font-size: 16pt;
+  }
+  .doc-header p {
+    margin: 2px 0 0;
+    font-size: 9.5pt;
+    color: #444;
+  }
+  .doc-meta {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 16px;
+    margin: 10px 0 12px;
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    font-size: 9.5pt;
+  }
+  .doc-meta div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .doc-meta dt { color: #555; }
+  .doc-meta dd { margin: 0; font-weight: 600; }
+}
+</style>
+</head>
+<body>
+  <main data-region="PT">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-main">
+          <strong id="appTitle" data-text="appTitle">PT Rescisão &amp; Severance</strong>
+          <span class="region-pill" dir="ltr" data-text="regionBadge">PT Only</span>
+        </div>
+        <small class="meta-ver" dir="ltr"><span id="version"></span> <span id="betaText" class="byline" data-text="betaText">· Beta by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Settings" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewBanner" class="review-banner no-print" role="status" hidden>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+      <span id="lawReviewText" data-text="reviewDueWarn"></span>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Inputs</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-text="tabBreakdown">A4 Statement</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel is-active" aria-labelledby="tabCalc">
+        <button id="mobileLiveBar" type="button" class="mobile-live-bar">
+          <div class="mlb-left">
+            <span class="mlb-label" data-text="summaryLabel">Estimated Gross Final Pay</span>
+            <strong id="mobileTotalVal" class="tabular" dir="ltr">0,00 €</strong>
+          </div>
+          <div class="mlb-right">
+            <span id="mobileSevVal" class="mlb-sub tabular" dir="ltr"></span>
+            <span class="mlb-arrow" aria-hidden="true">→</span>
+          </div>
+        </button>
+
+        <div class="card form-card">
+          <div class="field">
+            <span class="label" data-text="reasonLabel">Termination Reason (Código do Trabalho)</span>
+            <div class="reason-grid" role="group">
+              <button type="button" class="seg-btn is-selected" data-reason="dismissal" aria-pressed="true">
+                <strong data-text="reasonDismissal">Dismissal / Mutual</strong>
+                <small data-text="reasonDismissalSub">14 days / yr (Art. 366)</small>
+              </button>
+              <button type="button" class="seg-btn" data-reason="fixedTerm" aria-pressed="false">
+                <strong data-text="reasonFixedTerm">Fixed-Term Expiry</strong>
+                <small data-text="reasonFixedTermSub">24 days / yr (Art. 344)</small>
+              </button>
+              <button type="button" class="seg-btn" data-reason="resignation" aria-pressed="false">
+                <strong data-text="reasonResignation">Resignation</strong>
+                <small data-text="reasonResignationSub">0 € (Art. 400)</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="fields-2col">
+            <label class="field">
+              <span class="label" data-text="salaryLabel">Gross Monthly Base Salary (€)</span>
+              <input id="baseSalary" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="1800">
+              <small class="hint" data-text="salaryHint">Base retribuição (14 months/year)</small>
+            </label>
+
+            <label class="field">
+              <span class="label" data-text="unusedVacLabel">Unused Prior-Year Vacation (days)</span>
+              <input id="unusedVacationDays" type="number" inputmode="decimal" size="1" min="0" max="60" step="0.5" dir="ltr" value="5">
+              <small class="hint" data-text="unusedVacHint">22 working days/yr standard</small>
+            </label>
+
+            <label class="field">
+              <span class="label" data-text="startDateLabel">Start Date</span>
+              <input id="startDate" type="date" size="1" dir="ltr" value="2023-06-01">
+            </label>
+
+            <label class="field">
+              <span class="label" data-text="endDateLabel">End Date (Last Working Day)</span>
+              <input id="endDate" type="date" size="1" dir="ltr" value="2026-06-30">
+            </label>
+          </div>
+
+          <div class="tenure-bar">
+            <span id="tenurePill" class="tenure-pill tabular"></span>
+            <span id="invalidDatesWarn" class="err-note" data-text="invalidDatesMsg" hidden>End date must be on or after start date.</span>
+          </div>
+
+          <details id="advancedOptions" class="adv-details">
+            <summary data-text="advancedSummary">Payroll Options &amp; Notice Exceptions</summary>
+            <div class="adv-body">
+              <div class="fields-2col">
+                <label class="field">
+                  <span class="label" data-text="diuturnidadesLabel">Seniority Allowance / Diuturnidades (€/mo)</span>
+                  <input id="diuturnidades" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="0">
+                </label>
+
+                <label class="field">
+                  <span class="label" data-text="noticeShortfallLabel">Missing Notice Days (Art. 363 / 401)</span>
+                  <input id="noticeShortfallDays" type="number" inputmode="numeric" size="1" min="0" max="90" step="1" dir="ltr" value="0">
+                  <small id="noticeShortfallHint" class="hint"></small>
+                </label>
+              </div>
+
+              <label class="field">
+                <span class="label" data-text="smnYearLabel">SMN Reference Year (20× / 240× cap)</span>
+                <select id="smnYear">
+                  <option value="2026">2026 (RMMG €920.00 · IAS €537.13)</option>
+                  <option value="2025">2025 (RMMG €870.00 · IAS €522.50)</option>
+                </select>
+              </label>
+
+              <div class="checks-stack">
+                <label class="check-row">
+                  <input id="priorSubsidioPaid" type="checkbox" checked>
+                  <span data-text="priorSubPaidLabel">Prior-year holiday allowance (subsídio) already paid</span>
+                </label>
+                <label class="check-row">
+                  <input id="currentSubFeriasPaid" type="checkbox">
+                  <span data-text="currentSubFeriasPaidLabel">Current-year holiday allowance already paid</span>
+                </label>
+                <label class="check-row">
+                  <input id="duodecimos" type="checkbox">
+                  <span data-text="duodecimosLabel">13th &amp; 14th paid monthly in duodécimos</span>
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <div class="form-actions">
+            <button id="loadSampleBtn" type="button" class="btn-secondary">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              <span data-text="loadSampleBtn">Load Sample</span>
+            </button>
+            <button id="clearBtn" type="button" class="btn-ghost-danger" data-text="clearBtn">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panelBreakdown" class="panel right-col" aria-labelledby="tabBreakdown">
+        <article id="statementSheet" class="card statement-card">
+          <div class="print-only doc-header">
+            <h1 data-text="docHeading">FINAL PAY &amp; SEVERANCE STATEMENT</h1>
+            <p data-text="docSubheading">Portugal · Código do Trabalho (Lei n.º 7/2009, alt. Lei n.º 13/2023)</p>
+          </div>
+
+          <div class="hero-block">
+            <div class="hero-top">
+              <span class="label" data-text="summaryLabel">Estimated Gross Final Pay</span>
+              <span id="noticeBadge" class="status-pill tabular" dir="ltr"></span>
+            </div>
+            <output id="totalOutput" class="hero-total tabular" dir="ltr">0,00 €</output>
+            <div class="kpi-strip tabular">
+              <div class="kpi-box">
+                <span data-text="summarySeverance">Severance</span>
+                <strong id="kpiSeverance" dir="ltr">0,00 €</strong>
+              </div>
+              <div class="kpi-box">
+                <span data-text="summaryCredits">Credits (Vac. &amp; 13/14th)</span>
+                <strong id="kpiCredits" dir="ltr">0,00 €</strong>
+              </div>
+              <div class="kpi-box">
+                <span data-text="summaryNotice">Statutory Notice</span>
+                <strong id="kpiNotice" dir="ltr">30 days</strong>
+              </div>
+            </div>
+          </div>
+
+          <dl class="print-only doc-meta tabular">
+            <div><dt data-text="docReason">Cessation Mode</dt><dd id="docReasonVal"></dd></div>
+            <div><dt data-text="docTenure">Service Tenure</dt><dd id="docTenureVal"></dd></div>
+            <div><dt data-text="docRefWage">Monthly Reference</dt><dd id="docRefWageVal" dir="ltr"></dd></div>
+            <div><dt data-text="docNoticeReq">Statutory Notice</dt><dd id="docNoticeVal"></dd></div>
+          </dl>
+
+          <table class="breakdown-table">
+            <thead>
+              <tr>
+                <th data-text="colItem">Component</th>
+                <th data-text="colArticle">Legal Basis</th>
+                <th class="num" data-text="colAmount">Gross (€)</th>
+              </tr>
+            </thead>
+            <tbody id="breakdownBody" class="tabular"></tbody>
+          </table>
+
+          <div id="lawNotes" class="law-notes">
+            <p id="irsNote" class="note-muted" data-text="irsExemptNote"></p>
+            <p id="splitNote" class="note-info" data-text="splitPre2023Note" hidden></p>
+            <p id="pre2013Note" class="note-warn" data-text="pre2013Note" hidden></p>
+            <p id="cappedNote" class="note-info" data-text="cappedNote" hidden></p>
+          </div>
+
+          <div class="sheet-actions no-print">
+            <button id="printBtn" type="button" class="btn-primary">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-text="printBtn">Print / A4 PDF</span>
+            </button>
+            <button id="copyBtn" type="button" class="btn-secondary">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-text="copyBtn">Copy Summary</span>
+            </button>
+            <button id="csvBtn" type="button" class="btn-secondary">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span data-text="csvBtn">Export CSV</span>
+            </button>
+          </div>
+
+          <p class="disclaimer" data-text="disclaimer"></p>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Settings</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-controls">
+      <label class="lang-wrap">
+        <span class="sr-only" data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="shareBtn" type="button" class="btn-secondary" data-text="share">Share tool</button>
+    </div>
+
+    <div class="guide-body">
+      <h3 data-text="guideTitle">Portugal Final Pay Guide (PT Only)</h3>
+      <p data-text="guideBody1"></p>
+      <p data-text="guideBody2"></p>
+      <p class="disclaimer" data-text="disclaimer"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pt-rescisao-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A) Class PT Region-Locked Beta: bilingual [pt, en] with primary-language fallback to 'en'.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "PT Rescisão & Severance",
+    "regionBadge": "PT Only",
+    "betaText": "· Beta by TaiOne",
+    "tabCalc": "Inputs",
+    "tabBreakdown": "A4 Statement",
+    "summaryLabel": "Estimated Gross Final Pay",
+    "summarySeverance": "Severance",
+    "summaryCredits": "Credits (Vac. & 13/14th)",
+    "summaryNotice": "Statutory Notice",
+    "reasonLabel": "Termination Reason (Código do Trabalho)",
+    "reasonDismissal": "Dismissal / Mutual",
+    "reasonDismissalSub": "14 days / yr (Art. 366)",
+    "reasonFixedTerm": "Fixed-Term Expiry",
+    "reasonFixedTermSub": "24 days / yr (Art. 344)",
+    "reasonResignation": "Resignation",
+    "reasonResignationSub": "0 € (Art. 400)",
+    "salaryLabel": "Gross Monthly Base Salary (€)",
+    "salaryHint": "Base retribuição (14 months/year)",
+    "startDateLabel": "Start Date",
+    "endDateLabel": "End Date (Last Working Day)",
+    "tenurePrefix": "Tenure",
+    "unusedVacLabel": "Unused Prior-Year Vacation (days)",
+    "unusedVacHint": "22 working days/yr standard",
+    "advancedSummary": "Payroll Options & Notice Exceptions",
+    "diuturnidadesLabel": "Seniority Allowance / Diuturnidades (€/mo)",
+    "noticeShortfallLabel": "Missing Notice Days (Art. 363 / 401)",
+    "noticeShortfallHintResign": "Deducted from final pay if unworked",
+    "noticeShortfallHintDismiss": "Added if employer skipped notice",
+    "smnYearLabel": "SMN Reference Year (20× / 240× cap)",
+    "priorSubPaidLabel": "Prior-year holiday allowance (subsídio) already paid",
+    "currentSubFeriasPaidLabel": "Current-year holiday allowance already paid",
+    "duodecimosLabel": "13th & 14th paid monthly in duodécimos",
+    "loadSampleBtn": "Load Sample",
+    "clearBtn": "Clear",
+    "printBtn": "Print / A4 PDF",
+    "copyBtn": "Copy Summary",
+    "csvBtn": "Export CSV",
+    "docHeading": "FINAL PAY & SEVERANCE STATEMENT",
+    "docSubheading": "Portugal · Código do Trabalho (Lei n.º 7/2009, alt. Lei n.º 13/2023)",
+    "docTenure": "Service Tenure",
+    "docReason": "Cessation Mode",
+    "docRefWage": "Monthly Reference",
+    "docNoticeReq": "Statutory Notice",
+    "colItem": "Component",
+    "colArticle": "Legal Basis",
+    "colAmount": "Gross (€)",
+    "rowUnusedVac": "Unused prior-year vacation",
+    "rowUnusedSub": "Prior-year holiday subsídio",
+    "rowPropVac": "Proportional vacation (cessation yr)",
+    "rowPropSubFerias": "Proportional holiday subsídio (14th)",
+    "rowPropSubNatal": "Proportional Christmas subsídio (13th)",
+    "rowSeverance": "Statutory severance compensation",
+    "rowNoticeAdj": "Missing notice adjustment",
+    "rowTotal": "Total Gross Final Pay",
+    "irsExemptNote": "IRS / TSU reference: statutory severance is exempt up to 1× monthly avg × years (Art. 2.º n.º 4 CIRS). Vacation & subsídios remain subject to regular IRS & 11% TSU.",
+    "splitPre2023Note": "Mixed tenure: calculated at 12 d/yr (pre-May 2023) + 14 d/yr (post-May 2023, Agenda do Trabalho Digno).",
+    "pre2013Note": "Contract started before Oct 2013: earlier transitional caps (Lei n.º 69/2013) may slightly increase severance.",
+    "cappedNote": "Art. 366.º cap applied (20× RMMG/SMN monthly or 12× salary / 240× RMMG global cap).",
+    "invalidDatesMsg": "End date must be on or after start date.",
+    "reviewDueWarn": "Tax/SMN reference window has passed reviewDue. Verify latest RMMG/ACT figures before filing; calculation remains open for prior-year checks.",
+    "disclaimer": "For local estimation only — not formal legal, payroll, or tax advice. Reference: Portugal Código do Trabalho (2025–2026 SMN/IAS · ACT).",
+    "guideTitle": "Portugal Final Pay Guide (PT Only)",
+    "guideBody1": "Calculates statutory Portuguese employment termination credits under Código do Trabalho (Lei n.º 7/2009 and Lei n.º 13/2023 — Agenda do Trabalho Digno): unused prior-year vacation (Art. 245.º), proportional vacation, 13th (Natal, Art. 263.º) & 14th (Férias) allowances, notice rules (30/60d resignation Art. 400.º; 15/30/60/75d dismissal Art. 363.º), and 14 days/year (or 24 days/year fixed-term Art. 344.º) severance.",
+    "guideBody2": "All calculations run 100% locally in integer Euro cents and UTC dates. Nothing is uploaded or shared in URLs.",
+    "sampleLoadedToast": "Sample loaded (€1,800/mo · 3y 1m).",
+    "clearedToast": "Inputs cleared.",
+    "copiedToast": "Summary copied to clipboard.",
+    "csvExportedToast": "CSV exported.",
+    "undo": "Undo",
+    "daysUnit": "days",
+    "yearsShort": "y",
+    "monthsShort": "m",
+    "daysShort": "d",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Settings",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "share": "Share tool",
+    "shareCopied": "Tool link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Rescisão & Indemnização",
+    "regionBadge": "Só Portugal",
+    "betaText": "· Beta by TaiOne",
+    "tabCalc": "Dados",
+    "tabBreakdown": "Resumo A4",
+    "summaryLabel": "Total Bruto Estimado (Acerto Final)",
+    "summarySeverance": "Compensação",
+    "summaryCredits": "Férias e Subs.",
+    "summaryNotice": "Aviso Prévio",
+    "reasonLabel": "Motivo da Cessação (Código do Trabalho)",
+    "reasonDismissal": "Despedimento / Acordo",
+    "reasonDismissalSub": "14 dias / ano (Art. 366.º)",
+    "reasonFixedTerm": "Caducidade Termo",
+    "reasonFixedTermSub": "24 dias / ano (Art. 344.º)",
+    "reasonResignation": "Demissão (Trabalhador)",
+    "reasonResignationSub": "0 € (Art. 400.º)",
+    "salaryLabel": "Retribuição Base Mensal Bruta (€)",
+    "salaryHint": "Vencimento base (14 meses/ano)",
+    "startDateLabel": "Data de Admissão",
+    "endDateLabel": "Data de Cessação (Último Dia)",
+    "tenurePrefix": "Antiguidade",
+    "unusedVacLabel": "Férias Vencidas Não Gozadas (dias)",
+    "unusedVacHint": "Padrão legal: 22 dias úteis/ano",
+    "advancedSummary": "Opções Salariais e Aviso Prévio",
+    "diuturnidadesLabel": "Diuturnidades Mensais (€)",
+    "noticeShortfallLabel": "Dias de Aviso Prévio em Falta",
+    "noticeShortfallHintResign": "Deduzido ao acerto se não cumprido (Art. 401.º)",
+    "noticeShortfallHintDismiss": "Acresce se a empresa não avisar (Art. 363.º)",
+    "smnYearLabel": "Ano RMMG/SMN (teto 20× / 240×)",
+    "priorSubPaidLabel": "Subsídio de férias do ano anterior já pago",
+    "currentSubFeriasPaidLabel": "Subsídio de férias deste ano já pago",
+    "duodecimosLabel": "Subsídios pagos mensalmente em duodécimos",
+    "loadSampleBtn": "Carregar Exemplo",
+    "clearBtn": "Limpar",
+    "printBtn": "Imprimir / PDF",
+    "copyBtn": "Copiar Resumo",
+    "csvBtn": "Exportar CSV",
+    "docHeading": "SIMULAÇÃO DE ACERTO FINAL",
+    "docSubheading": "Portugal · Código do Trabalho (Lei n.º 7/2009, alt. Lei n.º 13/2023)",
+    "docTenure": "Antiguidade",
+    "docReason": "Modalidade",
+    "docRefWage": "Base de Referência",
+    "docNoticeReq": "Aviso Prévio",
+    "colItem": "Rubrica",
+    "colArticle": "Base Legal",
+    "colAmount": "Valor Bruto (€)",
+    "rowUnusedVac": "Férias vencidas não gozadas",
+    "rowUnusedSub": "Subsídio de férias (ano anterior)",
+    "rowPropVac": "Férias proporcionais (ano cessação)",
+    "rowPropSubFerias": "Subsídio de férias proporcional (14.º)",
+    "rowPropSubNatal": "Subsídio de Natal proporcional (13.º)",
+    "rowSeverance": "Compensação por cessação",
+    "rowNoticeAdj": "Acerto de aviso prévio em falta",
+    "rowTotal": "Total Bruto a Receber",
+    "irsExemptNote": "Enquadramento IRS / TSU: a compensação legal está isenta até 1× média mensal × anos (Art. 2.º n.º 4 CIRS). Férias e subsídios estão sujeitos a IRS e 11% TSU.",
+    "splitPre2023Note": "Antiguidade mista: 12 dias/ano (antes de 05/2023) + 14 dias/ano (após 05/2023, Agenda do Trabalho Digno).",
+    "pre2013Note": "Contrato anterior a 10/2013: regimes transitórios da Lei n.º 69/2013 podem conferir valor superior ao período inicial.",
+    "cappedNote": "Aplicado teto legal do Art. 366.º (20× RMMG mensal ou limite global de 12× retribuição / 240× RMMG).",
+    "invalidDatesMsg": "A data de cessação deve ser igual ou posterior à admissão.",
+    "reviewDueWarn": "O período de referência legal ultrapassou reviewDue. Confirme os valores oficiais atuais da ACT/RMMG; o simulador mantém-se aberto.",
+    "disclaimer": "Apenas para estimativa local — não constitui aconselhamento jurídico ou fiscal oficial. Fonte: Código do Trabalho PT (2025–2026 SMN/IAS · ACT).",
+    "guideTitle": "Guia de Acerto Final (Portugal)",
+    "guideBody1": "Calcula os créditos laborais na cessação de contrato em Portugal ao abrigo do Código do Trabalho (Lei n.º 7/2009 e Lei n.º 13/2023 — Agenda do Trabalho Digno): férias não gozadas (Art. 245.º), proporcionais de férias, subsídio de férias (14.º) e de Natal (13.º, Art. 263.º), prazos de aviso prévio (30/60 dias Art. 400.º; 15/30/60/75 dias Art. 363.º) e compensação de 14 dias/ano (ou 24 dias/ano em termo certo, Art. 344.º).",
+    "guideBody2": "Todos os cálculos decorrem localmente em cêntimos inteiros e datas UTC. Nenhum dado salarial é enviado ou guardado no URL.",
+    "sampleLoadedToast": "Exemplo carregado (1.800 €/mês · 3a 1m).",
+    "clearedToast": "Dados limpos.",
+    "copiedToast": "Resumo copiado.",
+    "csvExportedToast": "Ficheiro CSV exportado.",
+    "undo": "Desfazer",
+    "daysUnit": "dias",
+    "yearsShort": "a",
+    "monthsShort": "m",
+    "daysShort": "d",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "A carregar…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a ligação e reabra o histórico.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda e Definições",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Partilhar → Ecrã principal → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar ao ecrã principal e siga as instruções.",
+    "download": "Descarregar HTML offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar a aplicação instalada, toque em “Verificar e instalar atualizações”. A nova versão aplica-se na próxima abertura.",
+    "downloadHelp": "Guarda a versão atual como ficheiro HTML offline. Não atualiza a aplicação instalada. Descarregue novamente após atualizar.",
+    "fixedVersion": "O ficheiro HTML nunca se atualiza sozinho, mesmo com internet. Descarregue-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se estas pequenas ferramentas lhe facilitarem o dia, espero que goste um pouco mais de Taiwan também.",
+    "feedback": "Reportar erro / sugestão",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "moreAppsAria": "Mais apps de TaiOne (abre numa nova aba)",
+    "share": "Partilhar ferramenta",
+    "shareCopied": "Ligação copiada.",
+    "shareFailed": "Não foi possível partilhar ou copiar a ligação.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "A verificar…",
+    "latest": "Já tem a versão mais recente.",
+    "updated": "Atualização guardada. Será aplicada na próxima abertura.",
+    "updateFailed": "Falha ao atualizar. Verifique a ligação e tente novamente."
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Portugal Código do Trabalho (Lei n.º 7/2009, alterada pela Lei n.º 13/2023 — Agenda do Trabalho Digno)
+// Pure calculation engine in integer Euro cents & Date.UTC() to avoid floating-point and DST drift.
+
+const LAW_META = Object.freeze({
+  region: 'PT',
+  taxYear: '2025-2026',
+  effectiveFrom: '2023-05-01',
+  reviewDue: '2027-01-01',
+  authority: 'ACT · Código do Trabalho (Lei n.º 7/2009, alt. Lei n.º 13/2023)',
+  officialUrl: 'https://portal.act.gov.pt/'
+});
+
+const LAW_CONSTANTS = Object.freeze({
+  smnByYear: Object.freeze({
+    2025: 87000, // €870.00 (RMMG Continente 2025)
+    2026: 92000  // €920.00 (RMMG Continente 2026)
+  }),
+  iasByYear: Object.freeze({
+    2025: 52250, // €522.50 (Portaria n.º 6-B/2025/1)
+    2026: 53713  // €537.13 (Portaria n.º 480-A/2025/1)
+  }),
+  agendaEffectiveIso: '2023-05-01',
+  pre2013Iso: '2013-10-01',
+  severanceDaysPost2023: 14, // Art. 366.º CT (post-Agenda do Trabalho Digno)
+  severanceDaysPre2023: 12,  // Art. 366.º CT (2013-10-01 to 2023-04-30)
+  fixedTermDaysPost2023: 24, // Art. 344.º n.º 2 CT (caducidade contrato a termo)
+  fixedTermDaysPre2023: 18,  // Art. 344.º CT (prior regime)
+  vacationDaysPerYear: 22,
+  admissionDaysPerMonth: 2,
+  admissionMaxDays: 20,
+  maxSalarySmnMultiple: 20,  // Cap 20x RMMG
+  maxCompSalaryMultiple: 12, // Cap 12x base + diuturnidades
+  maxCompSmnMultiple: 240    // Cap 240x RMMG
+});
+
+const DAY_MS = 86_400_000;
+const MAX_SALARY_CENTS = 100_000_000; // €1,000,000/month safety cap
+
+function todayISO(now = new Date()) {
+  const y = now.getUTCFullYear();
+  const m = String(now.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(now.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function isLawReviewDue(now = new Date()) {
+  return todayISO(now) > LAW_META.reviewDue;
+}
+
+function parseISODateUTC(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? '').trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const ms = Date.UTC(y, mo - 1, d);
+  const check = new Date(ms);
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) {
+    return null;
+  }
+  return { y, m: mo, d, ms };
+}
+
+function clampedDateUTC(year, month1, day) {
+  const maxDay = new Date(Date.UTC(year, month1, 0)).getUTCDate();
+  return Date.UTC(year, month1 - 1, Math.min(day, maxDay));
+}
+
+function parseEuroCents(raw, fallback = 0) {
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw) || raw < 0) return fallback;
+    return Math.min(MAX_SALARY_CENTS, Math.round(raw * 100));
+  }
+  const cleaned = String(raw ?? '').replace(/[€\s]/g, '').trim();
+  if (!cleaned) return fallback;
+  const lastDot = cleaned.lastIndexOf('.');
+  const lastComma = cleaned.lastIndexOf(',');
+  let normalized = cleaned;
+  if (lastComma > lastDot) {
+    normalized = cleaned.replaceAll('.', '').replace(',', '.');
+  } else if (lastDot > lastComma) {
+    normalized = cleaned.replaceAll(',', '');
+  } else {
+    normalized = cleaned.replace(',', '.');
+  }
+  const val = Number.parseFloat(normalized);
+  if (!Number.isFinite(val) || val < 0) return fallback;
+  return Math.min(MAX_SALARY_CENTS, Math.round(val * 100));
+}
+
+function clampInt(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+function clampFloat(val, min, max, fallback) {
+  const cleaned = typeof val === 'string' ? val.trim().replace(',', '.') : val;
+  const n = Number(cleaned);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n * 100) / 100));
+}
+
+function defaultState() {
+  return {
+    schemaVersion: 1,
+    reason: 'dismissal', // 'dismissal' | 'fixedTerm' | 'resignation'
+    baseSalaryCents: 180000, // €1,800.00
+    diuturnidadesCents: 0,
+    startDate: '2023-06-01',
+    endDate: '2026-06-30',
+    unusedVacationDays: 5,
+    priorSubsidioPaid: true,
+    duodecimos: false,
+    currentSubFeriasPaid: false,
+    noticeShortfallDays: 0,
+    smnYear: 2026
+  };
+}
+
+function normalizeState(input = {}) {
+  const def = defaultState();
+  const reason = ['dismissal', 'fixedTerm', 'resignation'].includes(input.reason) ? input.reason : def.reason;
+  const smnYear = input.smnYear === 2025 ? 2025 : 2026;
+  const startDate = parseISODateUTC(input.startDate) ? String(input.startDate) : def.startDate;
+  const endDate = parseISODateUTC(input.endDate) ? String(input.endDate) : def.endDate;
+  const baseSalaryCents = Number.isInteger(input.baseSalaryCents)
+    ? Math.min(MAX_SALARY_CENTS, Math.max(0, input.baseSalaryCents))
+    : def.baseSalaryCents;
+  const diuturnidadesCents = Number.isInteger(input.diuturnidadesCents)
+    ? Math.min(MAX_SALARY_CENTS, Math.max(0, input.diuturnidadesCents))
+    : def.diuturnidadesCents;
+
+  return {
+    schemaVersion: 1,
+    reason,
+    baseSalaryCents,
+    diuturnidadesCents,
+    startDate,
+    endDate,
+    unusedVacationDays: clampFloat(input.unusedVacationDays, 0, 60, def.unusedVacationDays),
+    priorSubsidioPaid: typeof input.priorSubsidioPaid === 'boolean' ? input.priorSubsidioPaid : def.priorSubsidioPaid,
+    duodecimos: Boolean(input.duodecimos),
+    currentSubFeriasPaid: Boolean(input.currentSubFeriasPaid),
+    noticeShortfallDays: clampInt(input.noticeShortfallDays, 0, 90, def.noticeShortfallDays),
+    smnYear
+  };
+}
+
+function computeTenureUTC(startIso, endIso) {
+  const s = parseISODateUTC(startIso);
+  const e = parseISODateUTC(endIso);
+  if (!s || !e || e.ms < s.ms) {
+    return { valid: false, totalDays: 0, years: 0, months: 0, days: 0, decimalYears: 0, sameYear: false };
+  }
+  const endExclMs = e.ms + DAY_MS;
+  const totalDays = Math.round((endExclMs - s.ms) / DAY_MS);
+
+  let years = new Date(endExclMs).getUTCFullYear() - s.y;
+  while (years > 0 && clampedDateUTC(s.y + years, s.m, s.d) > endExclMs) {
+    years--;
+  }
+  const afterYearsMs = clampedDateUTC(s.y + years, s.m, s.d);
+  let months = 0;
+  while (months < 12) {
+    const totalM = (s.m - 1) + months + 1;
+    const targetY = s.y + years + Math.floor(totalM / 12);
+    const targetM = (totalM % 12) + 1;
+    if (clampedDateUTC(targetY, targetM, s.d) <= endExclMs) {
+      months++;
+    } else {
+      break;
+    }
+  }
+  const totalMFinal = (s.m - 1) + months;
+  const afterMonthsMs = clampedDateUTC(s.y + years + Math.floor(totalMFinal / 12), (totalMFinal % 12) + 1, s.d);
+  const days = Math.max(0, Math.round((endExclMs - afterMonthsMs) / DAY_MS));
+
+  const nextAnnivMs = clampedDateUTC(s.y + years + 1, s.m, s.d);
+  const yearSpanDays = Math.max(365, Math.round((nextAnnivMs - afterYearsMs) / DAY_MS));
+  const remAfterYearsDays = Math.max(0, Math.round((endExclMs - afterYearsMs) / DAY_MS));
+  const decimalYears = years + (remAfterYearsDays / yearSpanDays);
+
+  // Months worked in the cessation calendar year
+  const cessYearStartMs = Math.max(s.ms, Date.UTC(e.y, 0, 1));
+  const cessYearSpanDays = Math.round((Date.UTC(e.y + 1, 0, 1) - Date.UTC(e.y, 0, 1)) / DAY_MS);
+  const workedDaysInYear = Math.round((endExclMs - cessYearStartMs) / DAY_MS);
+
+  return {
+    valid: true,
+    start: s,
+    end: e,
+    endExclMs,
+    totalDays,
+    years,
+    months,
+    days,
+    decimalYears,
+    sameYear: s.y === e.y,
+    completeMonthsSameYear: s.y === e.y ? years * 12 + months : 0,
+    workedDaysInYear,
+    cessYearSpanDays
+  };
+}
+
+function getStatutoryNoticeDays(reason, tenure) {
+  if (!tenure.valid) return 0;
+  if (reason === 'resignation') {
+    // Art. 400.º CT: 30 days up to 2 years; 60 days over 2 years
+    return tenure.decimalYears > 2 ? 60 : 30;
+  }
+  if (reason === 'fixedTerm') {
+    // Art. 344.º n.º 1 CT: 15 days employer notice
+    return 15;
+  }
+  // Art. 363.º / 371.º CT: 15 (<1y), 30 (1-<5y), 60 (5-<10y), 75 (>=10y)
+  if (tenure.years < 1) return 15;
+  if (tenure.years < 5) return 30;
+  if (tenure.years < 10) return 60;
+  return 75;
+}
+
+function calculateRescisao(rawState) {
+  const st = normalizeState(rawState);
+  const tenure = computeTenureUTC(st.startDate, st.endDate);
+  const smnCents = LAW_CONSTANTS.smnByYear[st.smnYear] || LAW_CONSTANTS.smnByYear[2026];
+  const monthlyRefCents = st.baseSalaryCents + st.diuturnidadesCents;
+  const statutoryNoticeDays = getStatutoryNoticeDays(st.reason, tenure);
+
+  if (!tenure.valid) {
+    return {
+      state: st,
+      tenure,
+      smnCents,
+      monthlyRefCents,
+      statutoryNoticeDays: 0,
+      dailyVacationCents: 0,
+      dailySeveranceCents: 0,
+      unusedPriorVacationCents: 0,
+      unusedPriorSubsidioCents: 0,
+      propVacationDays: 0,
+      propVacationCents: 0,
+      propSubFeriasCents: 0,
+      propSubNatalCents: 0,
+      severanceCents: 0,
+      severanceDaysPerYear: 0,
+      preAgendaYears: 0,
+      postAgendaYears: 0,
+      pre2013Flag: false,
+      severanceCapped: false,
+      noticeAdjustmentCents: 0,
+      creditsSubtotalCents: 0,
+      totalGrossCents: 0,
+      irsExemptMaxCents: 0,
+      severanceWithinIrsExempt: true
+    };
+  }
+
+  // Daily value for vacation (Retribuição mensal / 22)
+  const dailyVacationCents = Math.round(monthlyRefCents / LAW_CONSTANTS.vacationDaysPerYear);
+
+  // 1. Unused prior-year vacation (Férias vencidas não gozadas, Art. 245.º n.º 1 a)
+  const effectiveUnusedDays = tenure.sameYear ? 0 : st.unusedVacationDays;
+  const unusedPriorVacationCents = Math.round((monthlyRefCents * effectiveUnusedDays) / LAW_CONSTANTS.vacationDaysPerYear);
+  const unusedPriorSubsidioCents = (!tenure.sameYear && effectiveUnusedDays > 0 && !st.priorSubsidioPaid)
+    ? unusedPriorVacationCents
+    : 0;
+
+  // 2. Proportional vacation & subsídio de férias in cessation year (Art. 245.º n.º 1 b / Art. 239.º)
+  let propVacationDays = 0;
+  let propVacationCents = 0;
+  if (tenure.sameYear) {
+    propVacationDays = Math.min(
+      LAW_CONSTANTS.admissionMaxDays,
+      tenure.completeMonthsSameYear * LAW_CONSTANTS.admissionDaysPerMonth
+    );
+    propVacationCents = Math.round((monthlyRefCents * propVacationDays) / LAW_CONSTANTS.vacationDaysPerYear);
+  } else {
+    propVacationDays = Math.round(
+      ((LAW_CONSTANTS.vacationDaysPerYear * tenure.workedDaysInYear) / tenure.cessYearSpanDays) * 100
+    ) / 100;
+    propVacationCents = Math.round((monthlyRefCents * tenure.workedDaysInYear) / tenure.cessYearSpanDays);
+  }
+
+  const propSubFeriasCents = (st.duodecimos || st.currentSubFeriasPaid) ? 0 : propVacationCents;
+
+  // 3. Proportional 13th month / Subsídio de Natal (Art. 263.º n.º 2 b)
+  const propSubNatalCents = st.duodecimos
+    ? 0
+    : Math.round((monthlyRefCents * tenure.workedDaysInYear) / tenure.cessYearSpanDays);
+
+  // 4. Statutory severance (Art. 366.º or Art. 344.º n.º 2)
+  const agendaMs = Date.UTC(2023, 4, 1);
+  const pre2013Ms = Date.UTC(2013, 9, 1);
+  const pre2013Flag = tenure.start.ms < pre2013Ms;
+
+  let preAgendaYears = 0;
+  let postAgendaYears = 0;
+  if (tenure.endExclMs <= agendaMs) {
+    preAgendaYears = tenure.decimalYears;
+  } else if (tenure.start.ms >= agendaMs) {
+    postAgendaYears = tenure.decimalYears;
+  } else {
+    const preDays = Math.max(0, Math.round((agendaMs - tenure.start.ms) / DAY_MS));
+    const postDays = Math.max(0, Math.round((tenure.endExclMs - agendaMs) / DAY_MS));
+    const sumDays = Math.max(1, preDays + postDays);
+    preAgendaYears = tenure.decimalYears * (preDays / sumDays);
+    postAgendaYears = tenure.decimalYears * (postDays / sumDays);
+  }
+
+  const cappedMonthlyRefCents = Math.min(monthlyRefCents, LAW_CONSTANTS.maxSalarySmnMultiple * smnCents);
+  const dailySeveranceCents = Math.round(cappedMonthlyRefCents / 30);
+
+  let severanceCents = 0;
+  let severanceDaysPerYear = 0;
+  let severanceCapped = false;
+
+  if (st.reason === 'dismissal' || st.reason === 'fixedTerm') {
+    const preRate = st.reason === 'fixedTerm' ? LAW_CONSTANTS.fixedTermDaysPre2023 : LAW_CONSTANTS.severanceDaysPre2023;
+    const postRate = st.reason === 'fixedTerm' ? LAW_CONSTANTS.fixedTermDaysPost2023 : LAW_CONSTANTS.severanceDaysPost2023;
+    severanceDaysPerYear = postAgendaYears > 0 ? postRate : preRate;
+
+    const rawSeveranceCents = Math.round(
+      (cappedMonthlyRefCents / 30) * (preAgendaYears * preRate + postAgendaYears * postRate)
+    );
+    const maxGlobalCapCents = Math.min(
+      LAW_CONSTANTS.maxCompSalaryMultiple * monthlyRefCents,
+      LAW_CONSTANTS.maxCompSmnMultiple * smnCents
+    );
+    severanceCapped = rawSeveranceCents > maxGlobalCapCents || monthlyRefCents > LAW_CONSTANTS.maxSalarySmnMultiple * smnCents;
+    severanceCents = Math.min(rawSeveranceCents, maxGlobalCapCents);
+  }
+
+  // 5. Missing notice indemnity / deduction (Art. 363.º / Art. 401.º)
+  let noticeAdjustmentCents = 0;
+  if (st.noticeShortfallDays > 0) {
+    const delta = Math.round((monthlyRefCents / 30) * st.noticeShortfallDays);
+    noticeAdjustmentCents = st.reason === 'resignation' ? -delta : delta;
+  }
+
+  const creditsSubtotalCents =
+    unusedPriorVacationCents +
+    unusedPriorSubsidioCents +
+    propVacationCents +
+    propSubFeriasCents +
+    propSubNatalCents;
+
+  const totalGrossCents = Math.max(0, creditsSubtotalCents + severanceCents + noticeAdjustmentCents);
+
+  // IRS & TSU exemption reference: Art. 2.º n.º 4 CIRS (1x monthly avg remuneration x years of service)
+  const irsExemptMaxCents = Math.round(monthlyRefCents * tenure.decimalYears);
+
+  return {
+    state: st,
+    tenure,
+    smnCents,
+    monthlyRefCents,
+    statutoryNoticeDays,
+    dailyVacationCents,
+    dailySeveranceCents,
+    unusedPriorVacationCents,
+    unusedPriorSubsidioCents,
+    propVacationDays,
+    propVacationCents,
+    propSubFeriasCents,
+    propSubNatalCents,
+    severanceCents,
+    severanceDaysPerYear,
+    preAgendaYears,
+    postAgendaYears,
+    pre2013Flag,
+    severanceCapped,
+    noticeAdjustmentCents,
+    creditsSubtotalCents,
+    totalGrossCents,
+    irsExemptMaxCents,
+    severanceWithinIrsExempt: severanceCents <= irsExemptMaxCents
+  };
+}
+
+function formatEuro(cents, lang = 'pt') {
+  const num = Math.round(cents) / 100;
+  const locale = lang === 'pt' ? 'pt-PT' : 'en-IE';
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(num);
+  } catch {
+    return num.toFixed(2) + ' €';
+  }
+}
+
+function sanitizeCsvCell(val) {
+  const s = String(val ?? '');
+  const neutralized = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+  return `"${neutralized.replaceAll('"', '""')}"`;
+}
+
+function buildCsvReport(res, labels) {
+  const rows = [
+    [labels.colItem, labels.colArticle, labels.colAmount],
+    [labels.rowUnusedVac, 'Art. 245.º n.º 1 a) CT', (res.unusedPriorVacationCents / 100).toFixed(2)],
+    [labels.rowUnusedSub, 'Art. 245.º n.º 1 a) CT', (res.unusedPriorSubsidioCents / 100).toFixed(2)],
+    [labels.rowPropVac, 'Art. 245.º n.º 1 b) CT', (res.propVacationCents / 100).toFixed(2)],
+    [labels.rowPropSubFerias, 'Art. 245.º n.º 1 b) CT', (res.propSubFeriasCents / 100).toFixed(2)],
+    [labels.rowPropSubNatal, 'Art. 263.º n.º 2 b) CT', (res.propSubNatalCents / 100).toFixed(2)],
+    [labels.rowSeverance, res.state.reason === 'fixedTerm' ? 'Art. 344.º n.º 2 CT' : 'Art. 366.º CT', (res.severanceCents / 100).toFixed(2)],
+    [labels.rowNoticeAdj, res.state.reason === 'resignation' ? 'Art. 401.º CT' : 'Art. 363.º CT', (res.noticeAdjustmentCents / 100).toFixed(2)],
+    [labels.rowTotal, 'Total Bruto', (res.totalGrossCents / 100).toFixed(2)]
+  ];
+  return '\uFEFF' + rows.map(r => r.map(sanitizeCsvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    LAW_CONSTANTS,
+    todayISO,
+    isLawReviewDue,
+    parseISODateUTC,
+    parseEuroCents,
+    defaultState,
+    normalizeState,
+    computeTenureUTC,
+    getStatutoryNoticeDays,
+    calculateRescisao,
+    formatEuro,
+    sanitizeCsvCell,
+    buildCsvReport
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STATE_KEY = 'pt-rescisao-calc.state.v1';
+const LANG_KEY = 'pt-rescisao-calc.language';
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const toastUndo = el('toastUndo');
+
+let state = loadState();
+let undoSnapshot = null;
+let toastTimer = 0;
+let activeTab = 'calc';
+let lastResult = null;
+let editingActive = false;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return defaultState();
+    return normalizeState(parsed);
+  } catch {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota or private-mode restrictions.
+  }
+}
+
+function isSafeToReload() {
+  return !editingActive;
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, t] of Object.entries(messages)) {
+  language.add(new Option(t.name, code));
+}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function showToast(message, canUndo = false) {
+  if (!toast || !toastText) return;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (toastUndo) toastUndo.hidden = !canUndo;
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (toastUndo) toastUndo.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, canUndo ? 4000 : 1800);
+}
+
+function setTab(next) {
+  activeTab = next === 'breakdown' ? 'breakdown' : 'calc';
+  const isCalc = activeTab === 'calc';
+  el('tabCalc').setAttribute('aria-selected', String(isCalc));
+  el('tabBreakdown').setAttribute('aria-selected', String(!isCalc));
+  el('panelCalc').classList.toggle('is-active', isCalc);
+  el('panelBreakdown').classList.toggle('is-active', !isCalc);
+}
+
+function formatCentsInput(cents) {
+  if (!cents) return '0';
+  return (cents / 100).toFixed(2).replace(/\.00$/, '');
+}
+
+function syncInputsFromState() {
+  el('baseSalary').value = formatCentsInput(state.baseSalaryCents);
+  el('diuturnidades').value = formatCentsInput(state.diuturnidadesCents);
+  el('startDate').value = state.startDate;
+  el('endDate').value = state.endDate;
+  el('unusedVacationDays').value = String(state.unusedVacationDays);
+  el('noticeShortfallDays').value = String(state.noticeShortfallDays);
+  el('smnYear').value = String(state.smnYear);
+  el('priorSubsidioPaid').checked = state.priorSubsidioPaid;
+  el('currentSubFeriasPaid').checked = state.currentSubFeriasPaid;
+  el('duodecimos').checked = state.duodecimos;
+
+  for (const btn of document.querySelectorAll('[data-reason]')) {
+    const active = btn.dataset.reason === state.reason;
+    btn.classList.toggle('is-selected', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
+}
+
+function reasonLabel(reason, t) {
+  if (reason === 'fixedTerm') return t.reasonFixedTerm;
+  if (reason === 'resignation') return t.reasonResignation;
+  return t.reasonDismissal;
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = calculateRescisao(state);
+  lastResult = res;
+
+  // Cross-year reviewDue yellow banner (keeps calculator fully open, R130)
+  el('lawReviewBanner').hidden = !isLawReviewDue();
+
+  // Tenure badge
+  const ten = res.tenure;
+  el('invalidDatesWarn').hidden = ten.valid;
+  if (ten.valid) {
+    el('tenurePill').textContent = `${t.tenurePrefix}: ${ten.years}${t.yearsShort} ${ten.months}${t.monthsShort} ${ten.days}${t.daysShort} (${ten.totalDays} ${t.daysUnit})`;
+  } else {
+    el('tenurePill').textContent = `${t.tenurePrefix}: —`;
+  }
+
+  // Notice hint inside advanced options
+  el('noticeShortfallHint').textContent = state.reason === 'resignation'
+    ? t.noticeShortfallHintResign
+    : t.noticeShortfallHintDismiss;
+
+  // Hero & mobile live bar
+  const totalStr = formatEuro(res.totalGrossCents, code);
+  const sevStr = formatEuro(res.severanceCents, code);
+  const credStr = formatEuro(res.creditsSubtotalCents, code);
+  const noticeStr = `${res.statutoryNoticeDays} ${t.daysUnit}`;
+
+  el('totalOutput').textContent = totalStr;
+  el('kpiSeverance').textContent = sevStr;
+  el('kpiCredits').textContent = credStr;
+  el('kpiNotice').textContent = noticeStr;
+  el('noticeBadge').textContent = `${t.summaryNotice}: ${noticeStr}`;
+
+  el('mobileTotalVal').textContent = totalStr;
+  el('mobileSevVal').textContent = `${t.summarySeverance}: ${sevStr}`;
+
+  // Print metadata
+  el('docReasonVal').textContent = reasonLabel(state.reason, t);
+  el('docTenureVal').textContent = ten.valid
+    ? `${ten.years}${t.yearsShort} ${ten.months}${t.monthsShort} ${ten.days}${t.daysShort}`
+    : '—';
+  el('docRefWageVal').textContent = formatEuro(res.monthlyRefCents, code);
+  el('docNoticeVal').textContent = noticeStr;
+
+  // Breakdown table rows
+  const rows = [
+    { label: t.rowUnusedVac, art: 'Art. 245.º n.º 1 a)', cents: res.unusedPriorVacationCents },
+    { label: t.rowUnusedSub, art: 'Art. 245.º n.º 1 a)', cents: res.unusedPriorSubsidioCents },
+    { label: `${t.rowPropVac} (${res.propVacationDays} ${t.daysUnit})`, art: 'Art. 245.º n.º 1 b)', cents: res.propVacationCents },
+    { label: t.rowPropSubFerias, art: 'Art. 245.º n.º 1 b)', cents: res.propSubFeriasCents },
+    { label: t.rowPropSubNatal, art: 'Art. 263.º n.º 2 b)', cents: res.propSubNatalCents },
+    {
+      label: t.rowSeverance,
+      art: state.reason === 'fixedTerm' ? 'Art. 344.º n.º 2' : 'Art. 366.º CT',
+      cents: res.severanceCents
+    },
+    {
+      label: t.rowNoticeAdj,
+      art: state.reason === 'resignation' ? 'Art. 401.º CT' : 'Art. 363.º CT',
+      cents: res.noticeAdjustmentCents
+    }
+  ];
+
+  const tbody = el('breakdownBody');
+  tbody.replaceChildren();
+  for (const row of rows) {
+    const tr = document.createElement('tr');
+    if (row.cents === 0) tr.classList.add('is-zero');
+    if (row.cents < 0) tr.classList.add('is-negative');
+
+    const tdLabel = document.createElement('td');
+    tdLabel.textContent = row.label;
+    const tdArt = document.createElement('td');
+    tdArt.className = 'art-col';
+    tdArt.dir = 'ltr';
+    tdArt.textContent = row.art;
+    const tdVal = document.createElement('td');
+    tdVal.className = 'num';
+    tdVal.dir = 'ltr';
+    tdVal.textContent = formatEuro(row.cents, code);
+
+    tr.append(tdLabel, tdArt, tdVal);
+    tbody.append(tr);
+  }
+
+  const totalRow = document.createElement('tr');
+  totalRow.className = 'is-total';
+  const tdTotLabel = document.createElement('td');
+  tdTotLabel.colSpan = 2;
+  tdTotLabel.textContent = t.rowTotal;
+  const tdTotVal = document.createElement('td');
+  tdTotVal.className = 'num';
+  tdTotVal.dir = 'ltr';
+  tdTotVal.textContent = totalStr;
+  totalRow.append(tdTotLabel, tdTotVal);
+  tbody.append(totalRow);
+
+  // Contextual legal notes
+  el('splitNote').hidden = !(res.preAgendaYears > 0 && res.postAgendaYears > 0 && res.severanceCents > 0);
+  el('pre2013Note').hidden = !(res.pre2013Flag && res.severanceCents > 0);
+  el('cappedNote').hidden = !res.severanceCapped;
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps && t.moreAppsAria) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    fb.setAttribute('href', `https://peterkuo.github.io/webApps/feedback/?app=pt-rescisao-calc&lang=${encodeURIComponent(code)}`);
+  }
+  render();
+}
+
+function updateState(patch) {
+  editingActive = true;
+  state = normalizeState({ ...state, ...patch });
+  saveState();
+  render();
+}
+
+// Event bindings
+el('tabCalc').onclick = () => setTab('calc');
+el('tabBreakdown').onclick = () => setTab('breakdown');
+el('mobileLiveBar').onclick = () => setTab('breakdown');
+
+for (const btn of document.querySelectorAll('[data-reason]')) {
+  btn.onclick = () => {
+    updateState({ reason: btn.dataset.reason });
+    syncInputsFromState();
+  };
+}
+
+el('baseSalary').oninput = e => {
+  updateState({ baseSalaryCents: parseEuroCents(e.target.value, 0) });
+};
+el('diuturnidades').oninput = e => {
+  updateState({ diuturnidadesCents: parseEuroCents(e.target.value, 0) });
+};
+el('startDate').oninput = e => {
+  if (parseISODateUTC(e.target.value)) updateState({ startDate: e.target.value });
+};
+el('endDate').oninput = e => {
+  if (parseISODateUTC(e.target.value)) updateState({ endDate: e.target.value });
+};
+el('unusedVacationDays').oninput = e => {
+  updateState({ unusedVacationDays: e.target.value });
+};
+el('noticeShortfallDays').oninput = e => {
+  updateState({ noticeShortfallDays: e.target.value });
+};
+el('smnYear').onchange = e => {
+  updateState({ smnYear: Number(e.target.value) });
+};
+el('priorSubsidioPaid').onchange = e => {
+  updateState({ priorSubsidioPaid: e.target.checked });
+};
+el('currentSubFeriasPaid').onchange = e => {
+  updateState({ currentSubFeriasPaid: e.target.checked });
+};
+el('duodecimos').onchange = e => {
+  updateState({ duodecimos: e.target.checked });
+};
+
+el('loadSampleBtn').onclick = () => {
+  undoSnapshot = { ...state };
+  state = defaultState();
+  saveState();
+  syncInputsFromState();
+  render();
+  showToast(messages[currentLang()].sampleLoadedToast, true);
+};
+
+el('clearBtn').onclick = () => {
+  undoSnapshot = { ...state };
+  state = normalizeState({
+    ...defaultState(),
+    baseSalaryCents: 0,
+    diuturnidadesCents: 0,
+    unusedVacationDays: 0,
+    noticeShortfallDays: 0
+  });
+  saveState();
+  syncInputsFromState();
+  render();
+  showToast(messages[currentLang()].clearedToast, true);
+};
+
+el('toastUndo').onclick = () => {
+  if (!undoSnapshot) return;
+  state = normalizeState(undoSnapshot);
+  undoSnapshot = null;
+  saveState();
+  syncInputsFromState();
+  render();
+  toast.classList.remove('show');
+  if (toastUndo) toastUndo.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+el('printBtn').onclick = () => {
+  if (typeof window.print === 'function') window.print();
+};
+
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {}
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+el('copyBtn').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = lastResult || calculateRescisao(state);
+  const lines = [
+    `${t.docHeading} (${t.docSubheading})`,
+    `${t.docReason}: ${reasonLabel(state.reason, t)}`,
+    `${t.docTenure}: ${res.tenure.years}${t.yearsShort} ${res.tenure.months}${t.monthsShort} ${res.tenure.days}${t.daysShort}`,
+    `${t.rowUnusedVac}: ${formatEuro(res.unusedPriorVacationCents, code)}`,
+    `${t.rowUnusedSub}: ${formatEuro(res.unusedPriorSubsidioCents, code)}`,
+    `${t.rowPropVac}: ${formatEuro(res.propVacationCents, code)}`,
+    `${t.rowPropSubFerias}: ${formatEuro(res.propSubFeriasCents, code)}`,
+    `${t.rowPropSubNatal}: ${formatEuro(res.propSubNatalCents, code)}`,
+    `${t.rowSeverance}: ${formatEuro(res.severanceCents, code)}`,
+    `${t.rowNoticeAdj}: ${formatEuro(res.noticeAdjustmentCents, code)}`,
+    `${t.rowTotal}: ${formatEuro(res.totalGrossCents, code)}`,
+    t.disclaimer
+  ];
+  const ok = await copyText(lines.join('\n'));
+  showToast(ok ? t.copiedToast : t.shareFailed);
+};
+
+el('csvBtn').onclick = () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = lastResult || calculateRescisao(state);
+  const csv = buildCsvReport(res, t);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', `pt-rescisao-${state.endDate}.csv`);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t.csvExportedToast);
+};
+
+// Help dialog & language & share
+el('help').onclick = () => dialog.showModal();
+el('close').onclick = () => dialog.close();
+dialog.addEventListener('click', e => {
+  if (e.target === dialog) dialog.close();
+});
+
+language.onchange = () => {
+  choice = language.value === 'auto' ? undefined : language.value;
+  try {
+    if (choice) localStorage.setItem(LANG_KEY, choice);
+    else localStorage.removeItem(LANG_KEY);
+  } catch {}
+  translate();
+};
+
+el('shareBtn').onclick = async () => {
+  const t = messages[currentLang()];
+  const cleanUrl = location.origin === 'null' || location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/pt-rescisao-calc/'
+    : `${location.origin}${location.pathname}?lang=${encodeURIComponent(currentLang())}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t.appTitle, url: cleanUrl });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyText(cleanUrl);
+  showToast(ok ? t.shareCopied : t.shareFailed);
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+syncInputsFromState();
+translate();
+</script>
+</body>
+</html>

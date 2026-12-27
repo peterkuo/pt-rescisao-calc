@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Portugal Código do Trabalho final pay &amp; statutory severance calculator: unused vacation, proportional 13th/14th subsídios, 30/60-day notice, and 14/24 days per year severance (post-2023 Agenda do Trabalho Digno). 100% local and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PT Rescisão &amp; Severance">
+  <meta property="og:description" content="Calculate Portugal final pay, unused vacation, 13th/14th subsídios, notice periods, and 14 days/year statutory severance offline.">
+  <title>PT Rescisão &amp; Severance</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main data-region="PT">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-main">
+          <strong id="appTitle" data-text="appTitle">PT Rescisão &amp; Severance</strong>
+          <span class="region-pill" dir="ltr" data-text="regionBadge">PT Only</span>
+        </div>
+        <small class="meta-ver" dir="ltr"><span id="version"></span> <span id="betaText" class="byline" data-text="betaText">· Beta by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Settings" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewBanner" class="review-banner no-print" role="status" hidden>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+      <span id="lawReviewText" data-text="reviewDueWarn"></span>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Inputs</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-text="tabBreakdown">A4 Statement</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel is-active" aria-labelledby="tabCalc">
+        <button id="mobileLiveBar" type="button" class="mobile-live-bar">
+          <div class="mlb-left">
+            <span class="mlb-label" data-text="summaryLabel">Estimated Gross Final Pay</span>
+            <strong id="mobileTotalVal" class="tabular" dir="ltr">0,00 €</strong>
+          </div>
+          <div class="mlb-right">
+            <span id="mobileSevVal" class="mlb-sub tabular" dir="ltr"></span>
+            <span class="mlb-arrow" aria-hidden="true">→</span>
+          </div>
+        </button>
+
+        <div class="card form-card">
+          <div class="field">
+            <span class="label" data-text="reasonLabel">Termination Reason (Código do Trabalho)</span>
+            <div class="reason-grid" role="group">
+              <button type="button" class="seg-btn is-selected" data-reason="dismissal" aria-pressed="true">
+                <strong data-text="reasonDismissal">Dismissal / Mutual</strong>
+                <small data-text="reasonDismissalSub">14 days / yr (Art. 366)</small>
+              </button>
+              <button type="button" class="seg-btn" data-reason="fixedTerm" aria-pressed="false">
+                <strong data-text="reasonFixedTerm">Fixed-Term Expiry</strong>
+                <small data-text="reasonFixedTermSub">24 days / yr (Art. 344)</small>
+              </button>
+              <button type="button" class="seg-btn" data-reason="resignation" aria-pressed="false">
+                <strong data-text="reasonResignation">Resignation</strong>
+                <small data-text="reasonResignationSub">0 € (Art. 400)</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="fields-2col">
+            <label class="field">
+              <span class="label" data-text="salaryLabel">Gross Monthly Base Salary (€)</span>
+              <input id="baseSalary" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="1800">
+              <small class="hint" data-text="salaryHint">Base retribuição (14 months/year)</small>
+            </label>
+
+            <label class="field">
+              <span class="label" data-text="unusedVacLabel">Unused Prior-Year Vacation (days)</span>
+              <input id="unusedVacationDays" type="number" inputmode="decimal" size="1" min="0" max="60" step="0.5" dir="ltr" value="5">
+              <small class="hint" data-text="unusedVacHint">22 working days/yr standard</small>
+            </label>
+
+            <label class="field">
+              <span class="label" data-text="startDateLabel">Start Date</span>
+              <input id="startDate" type="date" size="1" dir="ltr" value="2023-06-01">
+            </label>
+
+            <label class="field">
+              <span class="label" data-text="endDateLabel">End Date (Last Working Day)</span>
+              <input id="endDate" type="date" size="1" dir="ltr" value="2026-06-30">
+            </label>
+          </div>
+
+          <div class="tenure-bar">
+            <span id="tenurePill" class="tenure-pill tabular"></span>
+            <span id="invalidDatesWarn" class="err-note" data-text="invalidDatesMsg" hidden>End date must be on or after start date.</span>
+          </div>
+
+          <details id="advancedOptions" class="adv-details">
+            <summary data-text="advancedSummary">Payroll Options &amp; Notice Exceptions</summary>
+            <div class="adv-body">
+              <div class="fields-2col">
+                <label class="field">
+                  <span class="label" data-text="diuturnidadesLabel">Seniority Allowance / Diuturnidades (€/mo)</span>
+                  <input id="diuturnidades" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="0">
+                </label>
+
+                <label class="field">
+                  <span class="label" data-text="noticeShortfallLabel">Missing Notice Days (Art. 363 / 401)</span>
+                  <input id="noticeShortfallDays" type="number" inputmode="numeric" size="1" min="0" max="90" step="1" dir="ltr" value="0">
+                  <small id="noticeShortfallHint" class="hint"></small>
+                </label>
+              </div>
+
+              <label class="field">
+                <span class="label" data-text="smnYearLabel">SMN Reference Year (20× / 240× cap)</span>
+                <select id="smnYear">
+                  <option value="2026">2026 (RMMG €920.00 · IAS €537.13)</option>
+                  <option value="2025">2025 (RMMG €870.00 · IAS €522.50)</option>
+                </select>
+              </label>
+
+              <div class="checks-stack">
+                <label class="check-row">
+                  <input id="priorSubsidioPaid" type="checkbox" checked>
+                  <span data-text="priorSubPaidLabel">Prior-year holiday allowance (subsídio) already paid</span>
+                </label>
+                <label class="check-row">
+                  <input id="currentSubFeriasPaid" type="checkbox">
+                  <span data-text="currentSubFeriasPaidLabel">Current-year holiday allowance already paid</span>
+                </label>
+                <label class="check-row">
+                  <input id="duodecimos" type="checkbox">
+                  <span data-text="duodecimosLabel">13th &amp; 14th paid monthly in duodécimos</span>
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <div class="form-actions">
+            <button id="loadSampleBtn" type="button" class="btn-secondary">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              <span data-text="loadSampleBtn">Load Sample</span>
+            </button>
+            <button id="clearBtn" type="button" class="btn-ghost-danger" data-text="clearBtn">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panelBreakdown" class="panel right-col" aria-labelledby="tabBreakdown">
+        <article id="statementSheet" class="card statement-card">
+          <div class="print-only doc-header">
+            <h1 data-text="docHeading">FINAL PAY &amp; SEVERANCE STATEMENT</h1>
+            <p data-text="docSubheading">Portugal · Código do Trabalho (Lei n.º 7/2009, alt. Lei n.º 13/2023)</p>
+          </div>
+
+          <div class="hero-block">
+            <div class="hero-top">
+              <span class="label" data-text="summaryLabel">Estimated Gross Final Pay</span>
+              <span id="noticeBadge" class="status-pill tabular" dir="ltr"></span>
+            </div>
+            <output id="totalOutput" class="hero-total tabular" dir="ltr">0,00 €</output>
+            <div class="kpi-strip tabular">
+              <div class="kpi-box">
+                <span data-text="summarySeverance">Severance</span>
+                <strong id="kpiSeverance" dir="ltr">0,00 €</strong>
+              </div>
+              <div class="kpi-box">
+                <span data-text="summaryCredits">Credits (Vac. &amp; 13/14th)</span>
+                <strong id="kpiCredits" dir="ltr">0,00 €</strong>
+              </div>
+              <div class="kpi-box">
+                <span data-text="summaryNotice">Statutory Notice</span>
+                <strong id="kpiNotice" dir="ltr">30 days</strong>
+              </div>
+            </div>
+          </div>
+
+          <dl class="print-only doc-meta tabular">
+            <div><dt data-text="docReason">Cessation Mode</dt><dd id="docReasonVal"></dd></div>
+            <div><dt data-text="docTenure">Service Tenure</dt><dd id="docTenureVal"></dd></div>
+            <div><dt data-text="docRefWage">Monthly Reference</dt><dd id="docRefWageVal" dir="ltr"></dd></div>
+            <div><dt data-text="docNoticeReq">Statutory Notice</dt><dd id="docNoticeVal"></dd></div>
+          </dl>
+
+          <table class="breakdown-table">
+            <thead>
+              <tr>
+                <th data-text="colItem">Component</th>
+                <th data-text="colArticle">Legal Basis</th>
+                <th class="num" data-text="colAmount">Gross (€)</th>
+              </tr>
+            </thead>
+            <tbody id="breakdownBody" class="tabular"></tbody>
+          </table>
+
+          <div id="lawNotes" class="law-notes">
+            <p id="irsNote" class="note-muted" data-text="irsExemptNote"></p>
+            <p id="splitNote" class="note-info" data-text="splitPre2023Note" hidden></p>
+            <p id="pre2013Note" class="note-warn" data-text="pre2013Note" hidden></p>
+            <p id="cappedNote" class="note-info" data-text="cappedNote" hidden></p>
+          </div>
+
+          <div class="sheet-actions no-print">
+            <button id="printBtn" type="button" class="btn-primary">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-text="printBtn">Print / A4 PDF</span>
+            </button>
+            <button id="copyBtn" type="button" class="btn-secondary">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-text="copyBtn">Copy Summary</span>
+            </button>
+            <button id="csvBtn" type="button" class="btn-secondary">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span data-text="csvBtn">Export CSV</span>
+            </button>
+          </div>
+
+          <p class="disclaimer" data-text="disclaimer"></p>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Settings</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-controls">
+      <label class="lang-wrap">
+        <span class="sr-only" data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="shareBtn" type="button" class="btn-secondary" data-text="share">Share tool</button>
+    </div>
+
+    <div class="guide-body">
+      <h3 data-text="guideTitle">Portugal Final Pay Guide (PT Only)</h3>
+      <p data-text="guideBody1"></p>
+      <p data-text="guideBody2"></p>
+      <p class="disclaimer" data-text="disclaimer"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="pt-rescisao-calc.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pt-rescisao-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
