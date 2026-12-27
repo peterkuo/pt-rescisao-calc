@@ -49,3 +49,11 @@
 
 - **目前狀態**：已完成 `v001 · Beta` 本機開發、全硬防線、獨立評審團 2.1（94/100）、乾淨本機 `git commit` 與 Local `catalog.mjs` 登記。
 - **待辦交接**：**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**（依 `R181` 單線處理，開發對話不自行建倉）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T19:10:06.052Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/pt-rescisao-calc（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/pt-rescisao-calc/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs pt-rescisao-calc --sync --queue` 投遞至 `webApps` 待合批收錄。
