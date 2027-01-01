@@ -1,437 +1,419 @@
 'use strict';
 
 // Portugal Código do Trabalho (Lei n.º 7/2009, alterada pela Lei n.º 13/2023 — Agenda do Trabalho Digno)
-// Pure calculation engine in integer Euro cents & Date.UTC() to avoid floating-point and DST drift.
+// Single-engine adapter backed directly by CalculatorKit + CalculatorDescriptor (calc-kit.js + calc-descriptor.js).
+// Zero duplicate formula math: all statutory computations execute through the locked BigInt/UTC DAG engine.
 
-const LAW_META = Object.freeze({
-  region: 'PT',
-  taxYear: '2025-2026',
-  effectiveFrom: '2023-05-01',
-  reviewDue: '2027-01-01',
-  authority: 'ACT · Código do Trabalho (Lei n.º 7/2009, alt. Lei n.º 13/2023)',
-  officialUrl: 'https://portal.act.gov.pt/'
-});
-
-const LAW_CONSTANTS = Object.freeze({
-  smnByYear: Object.freeze({
-    2025: 87000, // €870.00 (RMMG Continente 2025)
-    2026: 92000  // €920.00 (RMMG Continente 2026)
-  }),
-  iasByYear: Object.freeze({
-    2025: 52250, // €522.50 (Portaria n.º 6-B/2025/1)
-    2026: 53713  // €537.13 (Portaria n.º 480-A/2025/1)
-  }),
-  agendaEffectiveIso: '2023-05-01',
-  pre2013Iso: '2013-10-01',
-  severanceDaysPost2023: 14, // Art. 366.º CT (post-Agenda do Trabalho Digno)
-  severanceDaysPre2023: 12,  // Art. 366.º CT (2013-10-01 to 2023-04-30)
-  fixedTermDaysPost2023: 24, // Art. 344.º n.º 2 CT (caducidade contrato a termo)
-  fixedTermDaysPre2023: 18,  // Art. 344.º CT (prior regime)
-  vacationDaysPerYear: 22,
-  admissionDaysPerMonth: 2,
-  admissionMaxDays: 20,
-  maxSalarySmnMultiple: 20,  // Cap 20x RMMG
-  maxCompSalaryMultiple: 12, // Cap 12x base + diuturnidades
-  maxCompSmnMultiple: 240    // Cap 240x RMMG
-});
-
-const DAY_MS = 86_400_000;
-const MAX_SALARY_CENTS = 100_000_000; // €1,000,000/month safety cap
-
-function todayISO(now = new Date()) {
-  const y = now.getUTCFullYear();
-  const m = String(now.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(now.getUTCDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function isLawReviewDue(now = new Date()) {
-  return todayISO(now) > LAW_META.reviewDue;
-}
-
-function parseISODateUTC(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? '').trim());
-  if (!m) return null;
-  const y = Number(m[1]);
-  const mo = Number(m[2]);
-  const d = Number(m[3]);
-  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
-  const ms = Date.UTC(y, mo - 1, d);
-  const check = new Date(ms);
-  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) {
-    return null;
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
   }
-  return { y, m: mo, d, ms };
-}
-
-function clampedDateUTC(year, month1, day) {
-  const maxDay = new Date(Date.UTC(year, month1, 0)).getUTCDate();
-  return Date.UTC(year, month1 - 1, Math.min(day, maxDay));
-}
-
-function parseEuroCents(raw, fallback = 0) {
-  if (typeof raw === 'number') {
-    if (!Number.isFinite(raw) || raw < 0) return fallback;
-    return Math.min(MAX_SALARY_CENTS, Math.round(raw * 100));
-  }
-  const cleaned = String(raw ?? '').replace(/[€\s]/g, '').trim();
-  if (!cleaned) return fallback;
-  const lastDot = cleaned.lastIndexOf('.');
-  const lastComma = cleaned.lastIndexOf(',');
-  let normalized = cleaned;
-  if (lastComma > lastDot) {
-    normalized = cleaned.replaceAll('.', '').replace(',', '.');
-  } else if (lastDot > lastComma) {
-    normalized = cleaned.replaceAll(',', '');
-  } else {
-    normalized = cleaned.replace(',', '.');
-  }
-  const val = Number.parseFloat(normalized);
-  if (!Number.isFinite(val) || val < 0) return fallback;
-  return Math.min(MAX_SALARY_CENTS, Math.round(val * 100));
-}
-
-function clampInt(val, min, max, fallback) {
-  const n = Number(val);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, Math.round(n)));
-}
-
-function clampFloat(val, min, max, fallback) {
-  const cleaned = typeof val === 'string' ? val.trim().replace(',', '.') : val;
-  const n = Number(cleaned);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, Math.round(n * 100) / 100));
-}
-
-function defaultState() {
-  return {
-    schemaVersion: 1,
-    reason: 'dismissal', // 'dismissal' | 'fixedTerm' | 'resignation'
-    baseSalaryCents: 180000, // €1,800.00
-    diuturnidadesCents: 0,
-    startDate: '2023-06-01',
-    endDate: '2026-06-30',
-    unusedVacationDays: 5,
-    priorSubsidioPaid: true,
-    duodecimos: false,
-    currentSubFeriasPaid: false,
-    noticeShortfallDays: 0,
-    smnYear: 2026
-  };
-}
-
-function normalizeState(input = {}) {
-  const def = defaultState();
-  const reason = ['dismissal', 'fixedTerm', 'resignation'].includes(input.reason) ? input.reason : def.reason;
-  const smnYear = input.smnYear === 2025 ? 2025 : 2026;
-  const startDate = parseISODateUTC(input.startDate) ? String(input.startDate) : def.startDate;
-  const endDate = parseISODateUTC(input.endDate) ? String(input.endDate) : def.endDate;
-  const baseSalaryCents = Number.isInteger(input.baseSalaryCents)
-    ? Math.min(MAX_SALARY_CENTS, Math.max(0, input.baseSalaryCents))
-    : def.baseSalaryCents;
-  const diuturnidadesCents = Number.isInteger(input.diuturnidadesCents)
-    ? Math.min(MAX_SALARY_CENTS, Math.max(0, input.diuturnidadesCents))
-    : def.diuturnidadesCents;
-
-  return {
-    schemaVersion: 1,
-    reason,
-    baseSalaryCents,
-    diuturnidadesCents,
-    startDate,
-    endDate,
-    unusedVacationDays: clampFloat(input.unusedVacationDays, 0, 60, def.unusedVacationDays),
-    priorSubsidioPaid: typeof input.priorSubsidioPaid === 'boolean' ? input.priorSubsidioPaid : def.priorSubsidioPaid,
-    duodecimos: Boolean(input.duodecimos),
-    currentSubFeriasPaid: Boolean(input.currentSubFeriasPaid),
-    noticeShortfallDays: clampInt(input.noticeShortfallDays, 0, 90, def.noticeShortfallDays),
-    smnYear
-  };
-}
-
-function computeTenureUTC(startIso, endIso) {
-  const s = parseISODateUTC(startIso);
-  const e = parseISODateUTC(endIso);
-  if (!s || !e || e.ms < s.ms) {
-    return { valid: false, totalDays: 0, years: 0, months: 0, days: 0, decimalYears: 0, sameYear: false };
-  }
-  const endExclMs = e.ms + DAY_MS;
-  const totalDays = Math.round((endExclMs - s.ms) / DAY_MS);
-
-  let years = new Date(endExclMs).getUTCFullYear() - s.y;
-  while (years > 0 && clampedDateUTC(s.y + years, s.m, s.d) > endExclMs) {
-    years--;
-  }
-  const afterYearsMs = clampedDateUTC(s.y + years, s.m, s.d);
-  let months = 0;
-  while (months < 12) {
-    const totalM = (s.m - 1) + months + 1;
-    const targetY = s.y + years + Math.floor(totalM / 12);
-    const targetM = (totalM % 12) + 1;
-    if (clampedDateUTC(targetY, targetM, s.d) <= endExclMs) {
-      months++;
-    } else {
-      break;
+  root.ptRescisaoCalc = api;
+  if (typeof module === 'undefined') {
+    for (const [k, v] of Object.entries(api)) {
+      root[k] = v;
     }
   }
-  const totalMFinal = (s.m - 1) + months;
-  const afterMonthsMs = clampedDateUTC(s.y + years + Math.floor(totalMFinal / 12), (totalMFinal % 12) + 1, s.d);
-  const days = Math.max(0, Math.round((endExclMs - afterMonthsMs) / DAY_MS));
+})(typeof globalThis !== 'undefined' ? globalThis : this, (root) => {
+  const CK = (typeof module === 'object' && module.exports)
+    ? require('./calc-kit.js')
+    : root.CalculatorKit;
+  const DESC = (typeof module === 'object' && module.exports)
+    ? require('./calc-descriptor.js')
+    : root.CalculatorDescriptor;
 
-  const nextAnnivMs = clampedDateUTC(s.y + years + 1, s.m, s.d);
-  const yearSpanDays = Math.max(365, Math.round((nextAnnivMs - afterYearsMs) / DAY_MS));
-  const remAfterYearsDays = Math.max(0, Math.round((endExclMs - afterYearsMs) / DAY_MS));
-  const decimalYears = years + (remAfterYearsDays / yearSpanDays);
-
-  // Months worked in the cessation calendar year
-  const cessYearStartMs = Math.max(s.ms, Date.UTC(e.y, 0, 1));
-  const cessYearSpanDays = Math.round((Date.UTC(e.y + 1, 0, 1) - Date.UTC(e.y, 0, 1)) / DAY_MS);
-  const workedDaysInYear = Math.round((endExclMs - cessYearStartMs) / DAY_MS);
-
-  return {
-    valid: true,
-    start: s,
-    end: e,
-    endExclMs,
-    totalDays,
-    years,
-    months,
-    days,
-    decimalYears,
-    sameYear: s.y === e.y,
-    completeMonthsSameYear: s.y === e.y ? years * 12 + months : 0,
-    workedDaysInYear,
-    cessYearSpanDays
-  };
-}
-
-function getStatutoryNoticeDays(reason, tenure) {
-  if (!tenure.valid) return 0;
-  if (reason === 'resignation') {
-    // Art. 400.º CT: 30 days up to 2 years; 60 days over 2 years
-    return tenure.decimalYears > 2 ? 60 : 30;
+  if (!CK || !DESC) {
+    throw new Error('pt-rescisao-calc: calc-kit.js and calc-descriptor.js must be loaded before calc.js');
   }
-  if (reason === 'fixedTerm') {
-    // Art. 344.º n.º 1 CT: 15 days employer notice
-    return 15;
+
+  const engine = CK.createCalculatorEngine(DESC);
+  const DEFAULT_EVAL_DATE = '2026-06-01';
+  const STATE_KEY = 'pt-rescisao-calc.state.v1';
+  const LANG_KEY = 'pt-rescisao-calc.language';
+  const MAX_SALARY_CENTS = 100_000_000; // €1,000,000.00/month safety cap
+
+  const LAW_META = Object.freeze({
+    region: DESC.LAW_META.region,
+    taxYear: DESC.LAW_META.taxYear,
+    effectiveFrom: DESC.LAW_META.effectiveFrom,
+    reviewDue: DESC.LAW_META.reviewDue,
+    authority: DESC.LAW_META.authority,
+    officialUrl: DESC.LAW_META.officialUrl,
+    timeZone: DESC.LAW_META.timeZone || 'Europe/Lisbon'
+  });
+
+  const LAW_CONSTANTS = Object.freeze({
+    smnByYear: Object.freeze({
+      2025: 87000,
+      2026: 92000
+    }),
+    iasByYear: Object.freeze({
+      2025: 52250,
+      2026: 53713
+    }),
+    agendaEffectiveIso: '2023-05-01',
+    pre2013Iso: '2013-10-01',
+    severanceDaysPost2023: 14,
+    severanceDaysPre2023: 12,
+    fixedTermDaysPost2023: 24,
+    fixedTermDaysPre2023: 18,
+    vacationDaysPerYear: 22,
+    admissionDaysPerMonth: 2,
+    admissionMaxDays: 20,
+    maxSalarySmnMultiple: 20,
+    maxCompSalaryMultiple: 12,
+    maxCompSmnMultiple: 240
+  });
+
+  function todayISO(now = new Date()) {
+    const y = now.getUTCFullYear();
+    const m = String(now.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(now.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
   }
-  // Art. 363.º / 371.º CT: 15 (<1y), 30 (1-<5y), 60 (5-<10y), 75 (>=10y)
-  if (tenure.years < 1) return 15;
-  if (tenure.years < 5) return 30;
-  if (tenure.years < 10) return 60;
-  return 75;
-}
 
-function calculateRescisao(rawState) {
-  const st = normalizeState(rawState);
-  const tenure = computeTenureUTC(st.startDate, st.endDate);
-  const smnCents = LAW_CONSTANTS.smnByYear[st.smnYear] || LAW_CONSTANTS.smnByYear[2026];
-  const monthlyRefCents = st.baseSalaryCents + st.diuturnidadesCents;
-  const statutoryNoticeDays = getStatutoryNoticeDays(st.reason, tenure);
+  function isLawReviewDue(now = new Date()) {
+    return CK.checkLawReviewDue(LAW_META, now).due;
+  }
 
-  if (!tenure.valid) {
+  function parseISODateUTC(iso) {
+    const p = CK.parseStrictIsoDate(typeof iso === 'string' ? iso : String(iso ?? ''));
+    if (p.status !== 'ok') return null;
+    const { year, month, day, dayIndex } = p.value;
+    return { y: year, m: month, d: day, ms: dayIndex * 86_400_000, iso: p.value.iso };
+  }
+
+  function centsToDescriptorMoney(cents) {
+    return CK.formatMinorToDecimalString(BigInt(Math.round(cents)), 2, ',');
+  }
+
+  function formatCentsInput(cents) {
+    if (!cents) return '0';
+    const str = CK.formatMinorToDecimalString(BigInt(Math.round(cents)), 2, ',');
+    return str.endsWith(',00') ? str.slice(0, -3) : str;
+  }
+
+  function parseEuroCents(raw, fallback = null) {
+    if (typeof raw === 'number') {
+      if (!Number.isFinite(raw) || raw < 0) return fallback;
+      const c = Math.round(raw * 100);
+      return c <= MAX_SALARY_CENTS ? c : fallback;
+    }
+    const p = CK.parseStrictInputNumber(raw, {
+      digits: 2,
+      decimal: ',',
+      group: '.',
+      allowGrouping: true,
+      allowSpaceGrouping: true,
+      signed: false,
+      min: 0n,
+      max: BigInt(MAX_SALARY_CENTS)
+    });
+    if (p.status !== 'ok') return fallback;
+    return CK.toSafeIntegerOrThrow(p.value);
+  }
+
+  function clampInt(val, min, max, fallback) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(n)));
+  }
+
+  function clampFloat(val, min, max, fallback) {
+    const cleaned = typeof val === 'string' ? val.trim().replace(',', '.') : val;
+    const n = Number(cleaned);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(n * 100) / 100));
+  }
+
+  function defaultState() {
     return {
-      state: st,
-      tenure,
-      smnCents,
-      monthlyRefCents,
-      statutoryNoticeDays: 0,
-      dailyVacationCents: 0,
-      dailySeveranceCents: 0,
-      unusedPriorVacationCents: 0,
-      unusedPriorSubsidioCents: 0,
-      propVacationDays: 0,
-      propVacationCents: 0,
-      propSubFeriasCents: 0,
-      propSubNatalCents: 0,
-      severanceCents: 0,
-      severanceDaysPerYear: 0,
-      preAgendaYears: 0,
-      postAgendaYears: 0,
-      pre2013Flag: false,
-      severanceCapped: false,
-      noticeAdjustmentCents: 0,
-      creditsSubtotalCents: 0,
-      totalGrossCents: 0,
-      irsExemptMaxCents: 0,
-      severanceWithinIrsExempt: true
+      schemaVersion: 1,
+      reason: 'dismissal',
+      baseSalaryCents: 180000,
+      diuturnidadesCents: 0,
+      startDate: '2023-06-01',
+      endDate: '2026-06-30',
+      unusedVacationDays: 5,
+      priorSubsidioPaid: true,
+      duodecimos: false,
+      currentSubFeriasPaid: false,
+      noticeShortfallDays: 0,
+      smnYear: 2026
     };
   }
 
-  // Daily value for vacation (Retribuição mensal / 22)
-  const dailyVacationCents = Math.round(monthlyRefCents / LAW_CONSTANTS.vacationDaysPerYear);
+  function normalizeState(input = {}) {
+    const def = defaultState();
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return def;
+    const reason = ['dismissal', 'fixedTerm', 'resignation'].includes(input.reason) ? input.reason : def.reason;
+    const smnYear = input.smnYear === 2025 || input.smnYear === '2025' ? 2025 : 2026;
+    const startDate = parseISODateUTC(input.startDate) ? String(input.startDate).trim() : def.startDate;
+    const endDate = parseISODateUTC(input.endDate) ? String(input.endDate).trim() : def.endDate;
+    const baseSalaryCents = Number.isInteger(input.baseSalaryCents) && input.baseSalaryCents >= 0 && input.baseSalaryCents <= MAX_SALARY_CENTS
+      ? input.baseSalaryCents
+      : def.baseSalaryCents;
+    const diuturnidadesCents = Number.isInteger(input.diuturnidadesCents) && input.diuturnidadesCents >= 0 && input.diuturnidadesCents <= MAX_SALARY_CENTS
+      ? input.diuturnidadesCents
+      : def.diuturnidadesCents;
 
-  // 1. Unused prior-year vacation (Férias vencidas não gozadas, Art. 245.º n.º 1 a)
-  const effectiveUnusedDays = tenure.sameYear ? 0 : st.unusedVacationDays;
-  const unusedPriorVacationCents = Math.round((monthlyRefCents * effectiveUnusedDays) / LAW_CONSTANTS.vacationDaysPerYear);
-  const unusedPriorSubsidioCents = (!tenure.sameYear && effectiveUnusedDays > 0 && !st.priorSubsidioPaid)
-    ? unusedPriorVacationCents
-    : 0;
-
-  // 2. Proportional vacation & subsídio de férias in cessation year (Art. 245.º n.º 1 b / Art. 239.º)
-  let propVacationDays = 0;
-  let propVacationCents = 0;
-  if (tenure.sameYear) {
-    propVacationDays = Math.min(
-      LAW_CONSTANTS.admissionMaxDays,
-      tenure.completeMonthsSameYear * LAW_CONSTANTS.admissionDaysPerMonth
-    );
-    propVacationCents = Math.round((monthlyRefCents * propVacationDays) / LAW_CONSTANTS.vacationDaysPerYear);
-  } else {
-    propVacationDays = Math.round(
-      ((LAW_CONSTANTS.vacationDaysPerYear * tenure.workedDaysInYear) / tenure.cessYearSpanDays) * 100
-    ) / 100;
-    propVacationCents = Math.round((monthlyRefCents * tenure.workedDaysInYear) / tenure.cessYearSpanDays);
+    return {
+      schemaVersion: 1,
+      reason,
+      baseSalaryCents,
+      diuturnidadesCents,
+      startDate,
+      endDate,
+      unusedVacationDays: clampFloat(input.unusedVacationDays, 0, 60, def.unusedVacationDays),
+      priorSubsidioPaid: typeof input.priorSubsidioPaid === 'boolean' ? input.priorSubsidioPaid : def.priorSubsidioPaid,
+      duodecimos: Boolean(input.duodecimos),
+      currentSubFeriasPaid: Boolean(input.currentSubFeriasPaid),
+      noticeShortfallDays: clampInt(input.noticeShortfallDays, 0, 90, def.noticeShortfallDays),
+      smnYear
+    };
   }
 
-  const propSubFeriasCents = (st.duodecimos || st.currentSubFeriasPaid) ? 0 : propVacationCents;
-
-  // 3. Proportional 13th month / Subsídio de Natal (Art. 263.º n.º 2 b)
-  const propSubNatalCents = st.duodecimos
-    ? 0
-    : Math.round((monthlyRefCents * tenure.workedDaysInYear) / tenure.cessYearSpanDays);
-
-  // 4. Statutory severance (Art. 366.º or Art. 344.º n.º 2)
-  const agendaMs = Date.UTC(2023, 4, 1);
-  const pre2013Ms = Date.UTC(2013, 9, 1);
-  const pre2013Flag = tenure.start.ms < pre2013Ms;
-
-  let preAgendaYears = 0;
-  let postAgendaYears = 0;
-  if (tenure.endExclMs <= agendaMs) {
-    preAgendaYears = tenure.decimalYears;
-  } else if (tenure.start.ms >= agendaMs) {
-    postAgendaYears = tenure.decimalYears;
-  } else {
-    const preDays = Math.max(0, Math.round((agendaMs - tenure.start.ms) / DAY_MS));
-    const postDays = Math.max(0, Math.round((tenure.endExclMs - agendaMs) / DAY_MS));
-    const sumDays = Math.max(1, preDays + postDays);
-    preAgendaYears = tenure.decimalYears * (preDays / sumDays);
-    postAgendaYears = tenure.decimalYears * (postDays / sumDays);
+  function stateToRawInputs(st) {
+    return {
+      reason: st.reason,
+      baseSalary: centsToDescriptorMoney(st.baseSalaryCents),
+      diuturnidades: centsToDescriptorMoney(st.diuturnidadesCents),
+      startDate: st.startDate,
+      endDate: st.endDate,
+      unusedVacationDays: String(st.unusedVacationDays),
+      priorSubsidioPaid: Boolean(st.priorSubsidioPaid),
+      currentSubFeriasPaid: Boolean(st.currentSubFeriasPaid),
+      duodecimos: Boolean(st.duodecimos),
+      noticeShortfallDays: String(st.noticeShortfallDays),
+      smnYear: String(st.smnYear)
+    };
   }
 
-  const cappedMonthlyRefCents = Math.min(monthlyRefCents, LAW_CONSTANTS.maxSalarySmnMultiple * smnCents);
-  const dailySeveranceCents = Math.round(cappedMonthlyRefCents / 30);
-
-  let severanceCents = 0;
-  let severanceDaysPerYear = 0;
-  let severanceCapped = false;
-
-  if (st.reason === 'dismissal' || st.reason === 'fixedTerm') {
-    const preRate = st.reason === 'fixedTerm' ? LAW_CONSTANTS.fixedTermDaysPre2023 : LAW_CONSTANTS.severanceDaysPre2023;
-    const postRate = st.reason === 'fixedTerm' ? LAW_CONSTANTS.fixedTermDaysPost2023 : LAW_CONSTANTS.severanceDaysPost2023;
-    severanceDaysPerYear = postAgendaYears > 0 ? postRate : preRate;
-
-    const rawSeveranceCents = Math.round(
-      (cappedMonthlyRefCents / 30) * (preAgendaYears * preRate + postAgendaYears * postRate)
-    );
-    const maxGlobalCapCents = Math.min(
-      LAW_CONSTANTS.maxCompSalaryMultiple * monthlyRefCents,
-      LAW_CONSTANTS.maxCompSmnMultiple * smnCents
-    );
-    severanceCapped = rawSeveranceCents > maxGlobalCapCents || monthlyRefCents > LAW_CONSTANTS.maxSalarySmnMultiple * smnCents;
-    severanceCents = Math.min(rawSeveranceCents, maxGlobalCapCents);
+  function toNum(v) {
+    return typeof v === 'bigint' ? CK.toSafeIntegerOrThrow(v) : Number(v);
   }
 
-  // 5. Missing notice indemnity / deduction (Art. 363.º / Art. 401.º)
-  let noticeAdjustmentCents = 0;
-  if (st.noticeShortfallDays > 0) {
-    const delta = Math.round((monthlyRefCents / 30) * st.noticeShortfallDays);
-    noticeAdjustmentCents = st.reason === 'resignation' ? -delta : delta;
+  function evaluateRescisao(rawInputs = {}, options = {}) {
+    const evalDate = options.evaluationDate || DEFAULT_EVAL_DATE;
+    const engineRes = engine.evaluate(rawInputs, { evaluationDate: evalDate });
+
+    if (!engineRes.actionsAllowed) {
+      return {
+        ok: false,
+        actionsAllowed: false,
+        status: engineRes.status,
+        errorField: engineRes.errorField,
+        reason: engineRes.reason,
+        ruleSetId: engineRes.ruleSetId,
+        evaluationDate: engineRes.evaluationDate,
+        state: null,
+        tenure: { valid: false, totalDays: 0, years: 0, months: 0, days: 0, decimalYears: 0, sameYear: false },
+        smnCents: rawInputs.smnYear === '2025' || rawInputs.smnYear === 2025 ? 87000 : 92000,
+        monthlyRefCents: 0,
+        statutoryNoticeDays: 0,
+        dailyVacationCents: 0,
+        dailySeveranceCents: 0,
+        unusedPriorVacationCents: 0,
+        unusedPriorSubsidioCents: 0,
+        propVacationDays: 0,
+        propVacationCents: 0,
+        propSubFeriasCents: 0,
+        propSubNatalCents: 0,
+        severanceCents: 0,
+        severanceDaysPerYear: 0,
+        preAgendaYears: 0,
+        postAgendaYears: 0,
+        pre2013Flag: false,
+        isSplitTenure: false,
+        severanceCapped: false,
+        noticeAdjustmentCents: 0,
+        creditsSubtotalCents: 0,
+        totalGrossCents: 0,
+        irsExemptMaxCents: 0,
+        severanceWithinIrsExempt: true,
+        snapshot: null
+      };
+    }
+
+    const o = engineRes.snapshot.outputs;
+    const totalDays = toNum(o.totalDays);
+    const years = toNum(o.tenureYears);
+    const months = toNum(o.tenureMonths);
+    const days = toNum(o.tenureDays);
+    const yearSpanDays = toNum(o.yearSpanDays);
+    const decimalYearsNum = toNum(o.decimalYearsNum);
+    const decimalYears = yearSpanDays > 0 ? decimalYearsNum / yearSpanDays : 0;
+    const preDays = toNum(o.preDays);
+    const postDays = toNum(o.postDays);
+    const sumSplit = Math.max(1, preDays + postDays);
+
+    const sParsed = parseISODateUTC(rawInputs.startDate);
+    const eParsed = parseISODateUTC(rawInputs.endDate);
+    const baseParsed = parseEuroCents(rawInputs.baseSalary, 0);
+    const diutParsed = parseEuroCents(rawInputs.diuturnidades, 0);
+    const vacNum = Number(String(rawInputs.unusedVacationDays).trim().replace(',', '.'));
+
+    const normalizedState = {
+      schemaVersion: 1,
+      reason: String(rawInputs.reason),
+      baseSalaryCents: baseParsed,
+      diuturnidadesCents: diutParsed,
+      startDate: sParsed ? sParsed.iso : String(rawInputs.startDate),
+      endDate: eParsed ? eParsed.iso : String(rawInputs.endDate),
+      unusedVacationDays: Math.round(vacNum * 100) / 100,
+      priorSubsidioPaid: Boolean(rawInputs.priorSubsidioPaid),
+      duodecimos: Boolean(rawInputs.duodecimos),
+      currentSubFeriasPaid: Boolean(rawInputs.currentSubFeriasPaid),
+      noticeShortfallDays: Math.round(Number(rawInputs.noticeShortfallDays)),
+      smnYear: Number(rawInputs.smnYear) === 2025 ? 2025 : 2026
+    };
+
+    const tenure = {
+      valid: true,
+      start: sParsed,
+      end: eParsed,
+      endExclMs: eParsed ? eParsed.ms + 86_400_000 : 0,
+      totalDays,
+      years,
+      months,
+      days,
+      decimalYears,
+      sameYear: Boolean(o.sameYear),
+      completeMonthsSameYear: o.sameYear ? years * 12 + months : 0,
+      workedDaysInYear: toNum(o.workedDaysInYear),
+      cessYearSpanDays: toNum(o.cessYearSpanDays)
+    };
+
+    return {
+      ok: true,
+      actionsAllowed: true,
+      status: 'ok',
+      errorField: null,
+      reason: null,
+      ruleSetId: engineRes.ruleSetId,
+      evaluationDate: engineRes.evaluationDate,
+      state: normalizedState,
+      tenure,
+      smnCents: toNum(o.smnCents),
+      monthlyRefCents: toNum(o.monthlyRefCents),
+      statutoryNoticeDays: toNum(o.statutoryNoticeDays),
+      dailyVacationCents: toNum(o.dailyVacationCents),
+      dailySeveranceCents: toNum(o.dailySeveranceCents),
+      unusedPriorVacationCents: toNum(o.unusedPriorVacationCents),
+      unusedPriorSubsidioCents: toNum(o.unusedPriorSubsidioCents),
+      propVacationDays: toNum(o.propVacationDaysHund) / 100,
+      propVacationCents: toNum(o.propVacationCents),
+      propSubFeriasCents: toNum(o.propSubFeriasCents),
+      propSubNatalCents: toNum(o.propSubNatalCents),
+      severanceCents: toNum(o.severanceCents),
+      severanceDaysPerYear: toNum(o.severanceDaysPerYear),
+      preAgendaYears: preDays > 0 ? decimalYears * (preDays / sumSplit) : 0,
+      postAgendaYears: postDays > 0 ? decimalYears * (postDays / sumSplit) : 0,
+      preDays,
+      postDays,
+      pre2013Flag: Boolean(o.pre2013Flag),
+      isSplitTenure: Boolean(o.isSplitTenure),
+      severanceCapped: Boolean(o.severanceCapped),
+      noticeAdjustmentCents: toNum(o.noticeAdjustmentCents),
+      creditsSubtotalCents: toNum(o.creditsSubtotalCents),
+      totalGrossCents: toNum(o.totalGrossCents),
+      irsExemptMaxCents: toNum(o.irsExemptMaxCents),
+      severanceWithinIrsExempt: Boolean(o.severanceWithinIrsExempt),
+      snapshot: engineRes.snapshot
+    };
   }
 
-  const creditsSubtotalCents =
-    unusedPriorVacationCents +
-    unusedPriorSubsidioCents +
-    propVacationCents +
-    propSubFeriasCents +
-    propSubNatalCents;
+  function computeTenureUTC(startIso, endIso) {
+    const res = evaluateRescisao({
+      ...stateToRawInputs(defaultState()),
+      startDate: startIso,
+      endDate: endIso
+    });
+    return res.tenure;
+  }
 
-  const totalGrossCents = Math.max(0, creditsSubtotalCents + severanceCents + noticeAdjustmentCents);
+  function getStatutoryNoticeDays(reason, tenure) {
+    if (!tenure || !tenure.valid) return 0;
+    if (tenure.start?.iso && tenure.end?.iso) {
+      const res = evaluateRescisao({
+        ...stateToRawInputs(defaultState()),
+        reason,
+        startDate: tenure.start.iso,
+        endDate: tenure.end.iso
+      });
+      return res.ok ? res.statutoryNoticeDays : 0;
+    }
+    if (reason === 'resignation') return tenure.decimalYears > 2 ? 60 : 30;
+    if (reason === 'fixedTerm') return 15;
+    if (tenure.years < 1) return 15;
+    if (tenure.years < 5) return 30;
+    if (tenure.years < 10) return 60;
+    return 75;
+  }
 
-  // IRS & TSU exemption reference: Art. 2.º n.º 4 CIRS (1x monthly avg remuneration x years of service)
-  const irsExemptMaxCents = Math.round(monthlyRefCents * tenure.decimalYears);
+  function calculateRescisao(rawState) {
+    const st = normalizeState(rawState);
+    const res = evaluateRescisao(stateToRawInputs(st));
+    return { ...res, state: st };
+  }
+
+  function formatEuro(cents, lang = 'pt') {
+    const num = Math.round(cents) / 100;
+    const locale = lang === 'pt' ? 'pt-PT' : 'en-IE';
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(num);
+    } catch {
+      return num.toFixed(2) + ' €';
+    }
+  }
+
+  function sanitizeCsvCell(val) {
+    const formatted = CK.formatCsvCell({ kind: 'text', value: String(val ?? '') });
+    if (formatted.startsWith('"') && formatted.endsWith('"')) return formatted;
+    return `"${formatted.replaceAll('"', '""')}"`;
+  }
+
+  function buildCsvReport(res, labels) {
+    const rows = [
+      [labels.colItem, labels.colArticle, labels.colAmount],
+      [labels.rowUnusedVac, 'Art. 245.º n.º 1 a) CT', (res.unusedPriorVacationCents / 100).toFixed(2)],
+      [labels.rowUnusedSub, 'Art. 245.º n.º 1 a) CT', (res.unusedPriorSubsidioCents / 100).toFixed(2)],
+      [labels.rowPropVac, 'Art. 245.º n.º 1 b) CT', (res.propVacationCents / 100).toFixed(2)],
+      [labels.rowPropSubFerias, 'Art. 245.º n.º 1 b) CT', (res.propSubFeriasCents / 100).toFixed(2)],
+      [labels.rowPropSubNatal, 'Art. 263.º n.º 2 b) CT', (res.propSubNatalCents / 100).toFixed(2)],
+      [labels.rowSeverance, res.state.reason === 'fixedTerm' ? 'Art. 344.º n.º 2 CT' : 'Art. 366.º CT', (res.severanceCents / 100).toFixed(2)],
+      [labels.rowNoticeAdj, res.state.reason === 'resignation' ? 'Art. 401.º CT' : 'Art. 363.º CT', (res.noticeAdjustmentCents / 100).toFixed(2)],
+      [labels.rowTotal, 'Total Bruto', (res.totalGrossCents / 100).toFixed(2)]
+    ];
+    return '\uFEFF' + rows.map(r => r.map(sanitizeCsvCell).join(',')).join('\r\n') + '\r\n';
+  }
 
   return {
-    state: st,
-    tenure,
-    smnCents,
-    monthlyRefCents,
-    statutoryNoticeDays,
-    dailyVacationCents,
-    dailySeveranceCents,
-    unusedPriorVacationCents,
-    unusedPriorSubsidioCents,
-    propVacationDays,
-    propVacationCents,
-    propSubFeriasCents,
-    propSubNatalCents,
-    severanceCents,
-    severanceDaysPerYear,
-    preAgendaYears,
-    postAgendaYears,
-    pre2013Flag,
-    severanceCapped,
-    noticeAdjustmentCents,
-    creditsSubtotalCents,
-    totalGrossCents,
-    irsExemptMaxCents,
-    severanceWithinIrsExempt: severanceCents <= irsExemptMaxCents
-  };
-}
-
-function formatEuro(cents, lang = 'pt') {
-  const num = Math.round(cents) / 100;
-  const locale = lang === 'pt' ? 'pt-PT' : 'en-IE';
-  try {
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: 'EUR',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(num);
-  } catch {
-    return num.toFixed(2) + ' €';
-  }
-}
-
-function sanitizeCsvCell(val) {
-  const s = String(val ?? '');
-  const neutralized = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
-  return `"${neutralized.replaceAll('"', '""')}"`;
-}
-
-function buildCsvReport(res, labels) {
-  const rows = [
-    [labels.colItem, labels.colArticle, labels.colAmount],
-    [labels.rowUnusedVac, 'Art. 245.º n.º 1 a) CT', (res.unusedPriorVacationCents / 100).toFixed(2)],
-    [labels.rowUnusedSub, 'Art. 245.º n.º 1 a) CT', (res.unusedPriorSubsidioCents / 100).toFixed(2)],
-    [labels.rowPropVac, 'Art. 245.º n.º 1 b) CT', (res.propVacationCents / 100).toFixed(2)],
-    [labels.rowPropSubFerias, 'Art. 245.º n.º 1 b) CT', (res.propSubFeriasCents / 100).toFixed(2)],
-    [labels.rowPropSubNatal, 'Art. 263.º n.º 2 b) CT', (res.propSubNatalCents / 100).toFixed(2)],
-    [labels.rowSeverance, res.state.reason === 'fixedTerm' ? 'Art. 344.º n.º 2 CT' : 'Art. 366.º CT', (res.severanceCents / 100).toFixed(2)],
-    [labels.rowNoticeAdj, res.state.reason === 'resignation' ? 'Art. 401.º CT' : 'Art. 363.º CT', (res.noticeAdjustmentCents / 100).toFixed(2)],
-    [labels.rowTotal, 'Total Bruto', (res.totalGrossCents / 100).toFixed(2)]
-  ];
-  return '\uFEFF' + rows.map(r => r.map(sanitizeCsvCell).join(',')).join('\r\n') + '\r\n';
-}
-
-if (typeof module !== 'undefined') {
-  module.exports = {
+    ENGINE_VERSION: CK.ENGINE_VERSION,
     LAW_META,
     LAW_CONSTANTS,
+    STORAGE_KEYS: Object.freeze({ stateV1: STATE_KEY, lang: LANG_KEY }),
+    DEFAULT_EVAL_DATE,
     todayISO,
     isLawReviewDue,
     parseISODateUTC,
     parseEuroCents,
+    formatCentsInput,
+    stateToRawInputs,
     defaultState,
     normalizeState,
     computeTenureUTC,
     getStatutoryNoticeDays,
+    evaluateRescisao,
     calculateRescisao,
     formatEuro,
     sanitizeCsvCell,
     buildCsvReport
   };
-}
+});

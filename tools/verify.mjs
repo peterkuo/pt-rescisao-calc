@@ -466,3 +466,109 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('calculator-kit single-engine adapter, strict validation & retraction (PT-RESCISAO-CALC-P2-001)', () => {
+  assert.ok(existsSync('calc-kit.js'), 'Missing compiled calc-kit.js');
+  assert.ok(existsSync('calc-descriptor.js'), 'Missing compiled calc-descriptor.js');
+  assert.ok(existsSync('tools/calculator-kit/descriptor.json'), 'Missing descriptor.json');
+  assert.ok(existsSync('tools/calculator-kit/calculator-kit.lock.json'), 'Missing calculator-kit.lock.json');
+  assert.ok(existsSync('tools/oracles/index.json'), 'Missing oracles/index.json');
+  assert.equal(calc.ENGINE_VERSION, '1.1.0');
+
+  const valid = calc.stateToRawInputs(calc.defaultState());
+  const okRes = calc.evaluateRescisao(valid);
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.actionsAllowed, true);
+  assert.equal(okRes.ruleSetId, 'pt-ct-2025-2026');
+
+  // Invalid / negative / malformed inputs MUST retract cleanly instead of coercing to 0
+  for (const [field, badVal] of [
+    ['baseSalary', '-1'],
+    ['baseSalary', ''],
+    ['baseSalary', 'abc'],
+    ['baseSalary', '1800.50'],
+    ['baseSalary', '1000000,01'],
+    ['diuturnidades', '-5'],
+    ['unusedVacationDays', '-0.5'],
+    ['unusedVacationDays', '60.01'],
+    ['unusedVacationDays', '1.555'],
+    ['noticeShortfallDays', '91'],
+    ['noticeShortfallDays', '1.5'],
+    ['endDate', '2023-05-31'],
+    ['endDate', '2023-02-29']
+  ]) {
+    const bad = calc.evaluateRescisao({ ...valid, [field]: badVal });
+    assert.equal(bad.ok, false, `Expected retraction for ${field}=${JSON.stringify(badVal)}`);
+    assert.equal(bad.actionsAllowed, false);
+    assert.equal(bad.totalGrossCents, 0);
+  }
+
+  // Exact-half rounding corrections caught by 10k triple differential (legacy float drifted -1 cent)
+  const fc1 = calc.evaluateRescisao({
+    reason: 'dismissal', baseSalary: '1440,57', diuturnidades: '0',
+    startDate: '2028-04-08', endDate: '2033-10-24', unusedVacationDays: '6.02',
+    priorSubsidioPaid: true, currentSubFeriasPaid: true, duodecimos: false,
+    noticeShortfallDays: '85', smnYear: '2026'
+  });
+  assert.equal(fc1.noticeAdjustmentCents, 408162);
+  assert.equal(fc1.totalGrossCents, 1054988);
+
+  const fc2 = calc.evaluateRescisao({
+    reason: 'fixedTerm', baseSalary: '4922,43', diuturnidades: '0',
+    startDate: '2027-04-29', endDate: '2035-07-27', unusedVacationDays: '7.32',
+    priorSubsidioPaid: true, currentSubFeriasPaid: false, duodecimos: true,
+    noticeShortfallDays: '45', smnYear: '2026'
+  });
+  assert.equal(fc2.noticeAdjustmentCents, 738365);
+  assert.equal(fc2.totalGrossCents, 4429849);
+
+  const fc3 = calc.evaluateRescisao({
+    reason: 'dismissal', baseSalary: '1322,38', diuturnidades: '671,11',
+    startDate: '2035-09-29', endDate: '2045-12-31', unusedVacationDays: '37.44',
+    priorSubsidioPaid: true, currentSubFeriasPaid: false, duodecimos: false,
+    noticeShortfallDays: '75', smnYear: '2026'
+  });
+  assert.equal(fc3.noticeAdjustmentCents, 498373);
+  assert.equal(fc3.totalGrossCents, 2389930);
+
+  // Recovery & v1 state migration + rollback round-trip fidelity
+  const legacyV1 = {
+    schemaVersion: 1,
+    reason: 'fixedTerm',
+    baseSalaryCents: 215050,
+    diuturnidadesCents: 7500,
+    startDate: '2024-02-29',
+    endDate: '2026-06-30',
+    unusedVacationDays: 7.5,
+    priorSubsidioPaid: false,
+    duodecimos: false,
+    currentSubFeriasPaid: false,
+    noticeShortfallDays: 0,
+    smnYear: 2025
+  };
+  const migrated = calc.normalizeState(legacyV1);
+  assert.deepEqual(migrated, legacyV1);
+  const res = calc.calculateRescisao(migrated);
+  assert.equal(res.ok, true);
+  assert.equal(res.smnCents, 87000);
+  // Simulate rollback to v001 schema: serialized JSON preserves identical v1 fields
+  const roundTrip = JSON.parse(JSON.stringify(res.state));
+  assert.deepEqual(roundTrip, legacyV1);
+  // Corrupt stored object falls back safely without throwing
+  assert.deepEqual(calc.normalizeState(null), calc.defaultState());
+  assert.equal(calc.normalizeState({ baseSalaryCents: -100 }).baseSalaryCents, calc.defaultState().baseSalaryCents);
+});
+
+test('all 15 independent Oracles in tools/oracles/index.json match single-engine calc.js', () => {
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  assert.ok(oracleDoc.cases.length >= 12);
+  for (const oc of oracleDoc.cases) {
+    const res = calc.evaluateRescisao(oc.input, { evaluationDate: oc.evaluationDate });
+    assert.equal(res.ok, true, oc.id + ' failed evaluation');
+    const outputs = res.snapshot.outputs;
+    for (const [k, want] of Object.entries(oc.expected)) {
+      const got = typeof outputs[k] === 'bigint' ? outputs[k].toString() : outputs[k];
+      assert.equal(got, want, `${oc.id}.${k} got ${got} expected ${want}`);
+    }
+  }
+});

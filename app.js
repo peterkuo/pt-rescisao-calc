@@ -11,18 +11,21 @@ const toastText = el('toastText');
 const toastUndo = el('toastUndo');
 
 let state = loadState();
+let rawDraft = stateToRawInputs(state);
 let undoSnapshot = null;
 let toastTimer = 0;
 let activeTab = 'calc';
 let lastResult = null;
 let editingActive = false;
 
+const FIELD_INPUT_IDS = ['baseSalary', 'diuturnidades', 'startDate', 'endDate', 'unusedVacationDays', 'noticeShortfallDays'];
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STATE_KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return defaultState();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaultState();
     return normalizeState(parsed);
   } catch {
     return defaultState();
@@ -82,11 +85,6 @@ function setTab(next) {
   el('panelBreakdown').classList.toggle('is-active', !isCalc);
 }
 
-function formatCentsInput(cents) {
-  if (!cents) return '0';
-  return (cents / 100).toFixed(2).replace(/\.00$/, '');
-}
-
 function syncInputsFromState() {
   el('baseSalary').value = formatCentsInput(state.baseSalaryCents);
   el('diuturnidades').value = formatCentsInput(state.diuturnidadesCents);
@@ -106,34 +104,134 @@ function syncInputsFromState() {
   }
 }
 
+function syncReasonButtons() {
+  for (const btn of document.querySelectorAll('[data-reason]')) {
+    const active = btn.dataset.reason === rawDraft.reason;
+    btn.classList.toggle('is-selected', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
+}
+
 function reasonLabel(reason, t) {
   if (reason === 'fixedTerm') return t.reasonFixedTerm;
   if (reason === 'resignation') return t.reasonResignation;
   return t.reasonDismissal;
 }
 
+function regimeBadgeLabel(res, t) {
+  if (rawDraft.reason === 'resignation') return t.regimeResignation;
+  if (rawDraft.reason === 'fixedTerm') return t.regimeFixedTerm;
+  if (res.isSplitTenure) return t.regimeSplit;
+  return t.regimeDismissal;
+}
+
+function errorMessageForField(fieldId, t) {
+  if (fieldId === 'startDate' || fieldId === 'endDate') return t.invalidDatesMsg;
+  if (fieldId === 'unusedVacationDays') return t.invalidDaysMsg;
+  if (fieldId === 'noticeShortfallDays') return t.invalidNoticeDaysMsg;
+  return t.invalidAmountMsg;
+}
+
+function clearFieldErrors() {
+  for (const id of FIELD_INPUT_IDS) {
+    const input = el(id);
+    if (!input) continue;
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-errormessage');
+    const errEl = el(id + 'Error');
+    if (errEl) errEl.remove();
+  }
+}
+
+function showFieldError(fieldId, message) {
+  clearFieldErrors();
+  if (!fieldId || fieldId === 'startDate' || fieldId === 'endDate') {
+    const target = el(fieldId === 'startDate' ? 'startDate' : 'endDate');
+    if (target) {
+      target.setAttribute('aria-invalid', 'true');
+      target.setAttribute('aria-errormessage', 'invalidDatesWarn');
+    }
+    return;
+  }
+  const input = el(fieldId);
+  if (!input) return;
+  const errId = fieldId + 'Error';
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-errormessage', errId);
+  const small = document.createElement('small');
+  small.id = errId;
+  small.className = 'field-err';
+  small.setAttribute('role', 'alert');
+  small.textContent = message;
+  input.insertAdjacentElement('afterend', small);
+}
+
+function setExportActionsEnabled(enabled) {
+  for (const id of ['printBtn', 'copyBtn', 'csvBtn']) {
+    const btn = el(id);
+    if (btn) btn.disabled = !enabled;
+  }
+}
+
 function render() {
   const code = currentLang();
   const t = messages[code];
-  const res = calculateRescisao(state);
+  const res = evaluateRescisao(rawDraft);
   lastResult = res;
 
   // Cross-year reviewDue yellow banner (keeps calculator fully open, R130)
   el('lawReviewBanner').hidden = !isLawReviewDue();
 
-  // Tenure badge
-  const ten = res.tenure;
-  el('invalidDatesWarn').hidden = ten.valid;
-  if (ten.valid) {
-    el('tenurePill').textContent = `${t.tenurePrefix}: ${ten.years}${t.yearsShort} ${ten.months}${t.monthsShort} ${ten.days}${t.daysShort} (${ten.totalDays} ${t.daysUnit})`;
-  } else {
-    el('tenurePill').textContent = `${t.tenurePrefix}: —`;
-  }
-
   // Notice hint inside advanced options
-  el('noticeShortfallHint').textContent = state.reason === 'resignation'
+  el('noticeShortfallHint').textContent = rawDraft.reason === 'resignation'
     ? t.noticeShortfallHintResign
     : t.noticeShortfallHintDismiss;
+
+  const isDateErr = !res.ok && (res.errorField === 'startDate' || res.errorField === 'endDate');
+  el('invalidDatesWarn').hidden = !isDateErr;
+
+  if (!res.ok) {
+    showFieldError(res.errorField, errorMessageForField(res.errorField, t));
+    setExportActionsEnabled(false);
+
+    el('tenurePill').textContent = `${t.tenurePrefix}: —`;
+    el('totalOutput').textContent = '—';
+    el('kpiSeverance').textContent = '—';
+    el('kpiCredits').textContent = '—';
+    el('kpiNotice').textContent = '—';
+    el('noticeBadge').textContent = t.retractedMsg;
+
+    el('mobileTotalVal').textContent = '—';
+    el('mobileSevVal').textContent = '';
+
+    el('docReasonVal').textContent = reasonLabel(rawDraft.reason, t);
+    el('docTenureVal').textContent = '—';
+    el('docRefWageVal').textContent = '—';
+    el('docNoticeVal').textContent = '—';
+
+    const tbody = el('breakdownBody');
+    tbody.replaceChildren();
+    const tr = document.createElement('tr');
+    tr.className = 'is-retracted';
+    const td = document.createElement('td');
+    td.colSpan = 3;
+    td.className = 'retracted-note';
+    td.textContent = errorMessageForField(res.errorField, t);
+    tr.append(td);
+    tbody.append(tr);
+
+    el('splitNote').hidden = true;
+    el('pre2013Note').hidden = true;
+    el('cappedNote').hidden = true;
+    return res;
+  }
+
+  clearFieldErrors();
+  setExportActionsEnabled(true);
+
+  // Tenure badge
+  const ten = res.tenure;
+  el('tenurePill').textContent = `${t.tenurePrefix}: ${ten.years}${t.yearsShort} ${ten.months}${t.monthsShort} ${ten.days}${t.daysShort} (${ten.totalDays} ${t.daysUnit})`;
 
   // Hero & mobile live bar
   const totalStr = formatEuro(res.totalGrossCents, code);
@@ -145,16 +243,14 @@ function render() {
   el('kpiSeverance').textContent = sevStr;
   el('kpiCredits').textContent = credStr;
   el('kpiNotice').textContent = noticeStr;
-  el('noticeBadge').textContent = `${t.summaryNotice}: ${noticeStr}`;
+  el('noticeBadge').textContent = regimeBadgeLabel(res, t);
 
   el('mobileTotalVal').textContent = totalStr;
   el('mobileSevVal').textContent = `${t.summarySeverance}: ${sevStr}`;
 
   // Print metadata
-  el('docReasonVal').textContent = reasonLabel(state.reason, t);
-  el('docTenureVal').textContent = ten.valid
-    ? `${ten.years}${t.yearsShort} ${ten.months}${t.monthsShort} ${ten.days}${t.daysShort}`
-    : '—';
+  el('docReasonVal').textContent = reasonLabel(res.state.reason, t);
+  el('docTenureVal').textContent = `${ten.years}${t.yearsShort} ${ten.months}${t.monthsShort} ${ten.days}${t.daysShort}`;
   el('docRefWageVal').textContent = formatEuro(res.monthlyRefCents, code);
   el('docNoticeVal').textContent = noticeStr;
 
@@ -167,12 +263,12 @@ function render() {
     { label: t.rowPropSubNatal, art: 'Art. 263.º n.º 2 b)', cents: res.propSubNatalCents },
     {
       label: t.rowSeverance,
-      art: state.reason === 'fixedTerm' ? 'Art. 344.º n.º 2' : 'Art. 366.º CT',
+      art: res.state.reason === 'fixedTerm' ? 'Art. 344.º n.º 2' : 'Art. 366.º CT',
       cents: res.severanceCents
     },
     {
       label: t.rowNoticeAdj,
-      art: state.reason === 'resignation' ? 'Art. 401.º CT' : 'Art. 363.º CT',
+      art: res.state.reason === 'resignation' ? 'Art. 401.º CT' : 'Art. 363.º CT',
       cents: res.noticeAdjustmentCents
     }
   ];
@@ -212,9 +308,10 @@ function render() {
   tbody.append(totalRow);
 
   // Contextual legal notes
-  el('splitNote').hidden = !(res.preAgendaYears > 0 && res.postAgendaYears > 0 && res.severanceCents > 0);
+  el('splitNote').hidden = !(res.isSplitTenure && res.severanceCents > 0);
   el('pre2013Note').hidden = !(res.pre2013Flag && res.severanceCents > 0);
   el('cappedNote').hidden = !res.severanceCapped;
+  return res;
 }
 
 function translate() {
@@ -243,11 +340,14 @@ function translate() {
   render();
 }
 
-function updateState(patch) {
+function applyDraft(patch) {
   editingActive = true;
-  state = normalizeState({ ...state, ...patch });
-  saveState();
-  render();
+  rawDraft = { ...rawDraft, ...patch };
+  const res = render();
+  if (res.ok && res.state) {
+    state = res.state;
+    saveState();
+  }
 }
 
 // Event bindings
@@ -257,45 +357,51 @@ el('mobileLiveBar').onclick = () => setTab('breakdown');
 
 for (const btn of document.querySelectorAll('[data-reason]')) {
   btn.onclick = () => {
-    updateState({ reason: btn.dataset.reason });
-    syncInputsFromState();
+    rawDraft = { ...rawDraft, reason: btn.dataset.reason };
+    syncReasonButtons();
+    const res = render();
+    if (res.ok && res.state) {
+      state = res.state;
+      saveState();
+    }
   };
 }
 
 el('baseSalary').oninput = e => {
-  updateState({ baseSalaryCents: parseEuroCents(e.target.value, 0) });
+  applyDraft({ baseSalary: e.target.value });
 };
 el('diuturnidades').oninput = e => {
-  updateState({ diuturnidadesCents: parseEuroCents(e.target.value, 0) });
+  applyDraft({ diuturnidades: e.target.value });
 };
 el('startDate').oninput = e => {
-  if (parseISODateUTC(e.target.value)) updateState({ startDate: e.target.value });
+  applyDraft({ startDate: e.target.validity?.badInput ? 'invalid' : e.target.value });
 };
 el('endDate').oninput = e => {
-  if (parseISODateUTC(e.target.value)) updateState({ endDate: e.target.value });
+  applyDraft({ endDate: e.target.validity?.badInput ? 'invalid' : e.target.value });
 };
 el('unusedVacationDays').oninput = e => {
-  updateState({ unusedVacationDays: e.target.value });
+  applyDraft({ unusedVacationDays: e.target.validity?.badInput ? 'invalid' : e.target.value });
 };
 el('noticeShortfallDays').oninput = e => {
-  updateState({ noticeShortfallDays: e.target.value });
+  applyDraft({ noticeShortfallDays: e.target.validity?.badInput ? 'invalid' : e.target.value });
 };
 el('smnYear').onchange = e => {
-  updateState({ smnYear: Number(e.target.value) });
+  applyDraft({ smnYear: e.target.value });
 };
 el('priorSubsidioPaid').onchange = e => {
-  updateState({ priorSubsidioPaid: e.target.checked });
+  applyDraft({ priorSubsidioPaid: e.target.checked });
 };
 el('currentSubFeriasPaid').onchange = e => {
-  updateState({ currentSubFeriasPaid: e.target.checked });
+  applyDraft({ currentSubFeriasPaid: e.target.checked });
 };
 el('duodecimos').onchange = e => {
-  updateState({ duodecimos: e.target.checked });
+  applyDraft({ duodecimos: e.target.checked });
 };
 
 el('loadSampleBtn').onclick = () => {
   undoSnapshot = { ...state };
   state = defaultState();
+  rawDraft = stateToRawInputs(state);
   saveState();
   syncInputsFromState();
   render();
@@ -311,6 +417,7 @@ el('clearBtn').onclick = () => {
     unusedVacationDays: 0,
     noticeShortfallDays: 0
   });
+  rawDraft = stateToRawInputs(state);
   saveState();
   syncInputsFromState();
   render();
@@ -320,6 +427,7 @@ el('clearBtn').onclick = () => {
 el('toastUndo').onclick = () => {
   if (!undoSnapshot) return;
   state = normalizeState(undoSnapshot);
+  rawDraft = stateToRawInputs(state);
   undoSnapshot = null;
   saveState();
   syncInputsFromState();
@@ -332,6 +440,7 @@ el('toastUndo').onclick = () => {
 };
 
 el('printBtn').onclick = () => {
+  if (!lastResult?.ok) return;
   if (typeof window.print === 'function') window.print();
 };
 
@@ -359,12 +468,13 @@ async function copyText(text) {
 }
 
 el('copyBtn').onclick = async () => {
+  if (!lastResult?.ok) return;
   const code = currentLang();
   const t = messages[code];
-  const res = lastResult || calculateRescisao(state);
+  const res = lastResult;
   const lines = [
     `${t.docHeading} (${t.docSubheading})`,
-    `${t.docReason}: ${reasonLabel(state.reason, t)}`,
+    `${t.docReason}: ${reasonLabel(res.state.reason, t)}`,
     `${t.docTenure}: ${res.tenure.years}${t.yearsShort} ${res.tenure.months}${t.monthsShort} ${res.tenure.days}${t.daysShort}`,
     `${t.rowUnusedVac}: ${formatEuro(res.unusedPriorVacationCents, code)}`,
     `${t.rowUnusedSub}: ${formatEuro(res.unusedPriorSubsidioCents, code)}`,
@@ -381,15 +491,16 @@ el('copyBtn').onclick = async () => {
 };
 
 el('csvBtn').onclick = () => {
+  if (!lastResult?.ok) return;
   const code = currentLang();
   const t = messages[code];
-  const res = lastResult || calculateRescisao(state);
+  const res = lastResult;
   const csv = buildCsvReport(res, t);
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.setAttribute('href', url);
-  a.setAttribute('download', `pt-rescisao-${state.endDate}.csv`);
+  a.setAttribute('download', `pt-rescisao-${res.state.endDate}.csv`);
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast(t.csvExportedToast);

@@ -42,6 +42,11 @@
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
 - `2026-12-28`｜不做個人姓名、NIF 稅號與 IRS 累進級距預扣精算｜離職 IRS 預扣視家庭扶養與額外免稅門檻而異，留存純金額試算與 Art. 2.º n.º 4 CIRS 免稅參考提示即可兼顧極簡與零個資隱私。
 
+- `2027-01-01`｜`calculator-kit` v1.1.0 缺少 `date.addDays`／`date.parts`／`date.overlapDays`｜為達成 `1900–9999` 精確含頭尾 UTC 年資、閏年夾緊與 `2023-05-01` 分段零閹割，本案於 `descriptor.json` 內建 400 年格里曆週期查表（`cycle400` / `cycle400Yoe`）並對齊 `isNextMonthHit`／`isYearBumped` 平行分支，節點數 `262/500`、DAG 深度 `29/32`（`descriptor.json` 約 163 KB）；日後母版若補原生日期原語即可大幅瘦身。 `[promote:family]`
+- `2027-01-01`｜葡萄牙金額格式鎖定 `decimal: ","`、`group: "."`（支援空白千分位）｜與 `pt-PT` 官方習慣及 `fr-quotient-familial` 一致；`unusedVacationDays` 採 `<input type="number">` 內部 `.value` 固定用 `"."`，故該欄位在描述檔單獨指定 `decimal: "."`。
+- `2027-01-01`｜10,000 組三方對拍抓出舊版 `calc.js` 3 組 `.5` 歐分浮點漂移｜舊版 `(monthlyRefCents / 30) * noticeShortfallDays` 在 `144057×85/30 = 408161.5` 等精確半歐分案會因 IEEE-754 變成 `.49999999994` 少算 1 歐分；換代改用 `math.mulDivRound(..., HALF_UP)` 根治，3 案例已鎖入 `tools/oracles/index.json` 與 `tools/verify.mjs`。 `[promote:family]`
+- `2027-01-01`｜`PT-RESCISAO-CALC-P2-001` 非法底薪不再歸零｜改以 `evaluateRescisao(rawDraft)` 直驅單一引擎；非法輸入保留原字元、標註 `aria-invalid="true"` + 內聯警示、撤回所有 KPI／表格結果並停用列印／複製／CSV（保留 `#shareBtn`、範例與清除鍵），且不覆寫 `localStorage` 內最後有效狀態。
+
 ## 📥 第四層：近期討論收件區（待壓縮）
 
-（首發 `v001 · Beta` 已壓縮整併至一～三層）
+（`v002` 已完成 `calculator-kit` 同位取代，待發布後複驗）

@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -55,8 +57,8 @@
             <strong id="mobileTotalVal" class="tabular" dir="ltr">0,00 €</strong>
           </div>
           <div class="mlb-right">
+            <span class="mlb-cta-row"><span class="mlb-cta" data-text="viewDetails">Details</span><span class="mlb-arrow" aria-hidden="true">→</span></span>
             <span id="mobileSevVal" class="mlb-sub tabular" dir="ltr"></span>
-            <span class="mlb-arrow" aria-hidden="true">→</span>
           </div>
         </button>
 
@@ -82,8 +84,8 @@
           <div class="fields-2col">
             <label class="field">
               <span class="label" data-text="salaryLabel">Gross Monthly Base Salary (€)</span>
-              <input id="baseSalary" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="1800">
-              <small class="hint" data-text="salaryHint">Base retribuição (14 months/year)</small>
+              <input id="baseSalary" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" placeholder="1800,00" value="1800">
+              <small class="hint" data-text="salaryHint">Base retribuição (14 months/year · e.g. 1800,50)</small>
             </label>
 
             <label class="field">
@@ -114,7 +116,7 @@
               <div class="fields-2col">
                 <label class="field">
                   <span class="label" data-text="diuturnidadesLabel">Seniority Allowance / Diuturnidades (€/mo)</span>
-                  <input id="diuturnidades" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="0">
+                  <input id="diuturnidades" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" placeholder="0,00" value="0">
                 </label>
 
                 <label class="field">

@@ -1,0 +1,877 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "pt-rescisao-calc",
+  "cases": [
+    {
+      "id": "PT-LAW-SPEC-CASE1-1500-3Y",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 366.º & 363.º",
+        "S2: ACT Simulador 2026"
+      ],
+      "input": {
+        "reason": "dismissal",
+        "baseSalary": "1500",
+        "diuturnidades": "0",
+        "startDate": "2023-06-01",
+        "endDate": "2026-05-31",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "tenureYears": "3",
+        "severanceCents": "210000",
+        "statutoryNoticeDays": "30",
+        "irsExemptMaxCents": "450000",
+        "severanceWithinIrsExempt": true
+      },
+      "derivation": [
+        "Post-May 2023 dismissal: €1,500/30 = €50/day × 14 days/yr × 3 exact yrs = €2,100.00 (210000 cents)",
+        "Employer notice 1–<5 yrs (Art. 363.º) = 30 days"
+      ]
+    },
+    {
+      "id": "PT-LAW-SPEC-CASE2-3000-5Y",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 366.º & 363.º",
+        "S2: ACT Simulador 2026"
+      ],
+      "input": {
+        "reason": "dismissal",
+        "baseSalary": "3000",
+        "diuturnidades": "0",
+        "startDate": "2023-06-01",
+        "endDate": "2028-05-31",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "tenureYears": "5",
+        "severanceCents": "700000",
+        "statutoryNoticeDays": "60"
+      },
+      "derivation": [
+        "Post-May 2023 dismissal: €3,000/30 = €100/day × 14 days/yr × 5 exact yrs = €7,000.00 (700000 cents)",
+        "Employer notice 5–<10 yrs (Art. 363.º) = 60 days"
+      ]
+    },
+    {
+      "id": "PT-LAW-SPEC-CASE3-2400-2P5Y",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 366.º (pro-rata)"
+      ],
+      "input": {
+        "reason": "dismissal",
+        "baseSalary": "2400",
+        "diuturnidades": "0",
+        "startDate": "2024-01-01",
+        "endDate": "2026-06-30",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "smnCents": "92000",
+        "monthlyRefCents": "240000",
+        "totalDays": "912",
+        "tenureYears": "2",
+        "tenureMonths": "6",
+        "tenureDays": "0",
+        "sameYear": false,
+        "workedDaysInYear": "181",
+        "statutoryNoticeDays": "30",
+        "unusedPriorVacationCents": "0",
+        "unusedPriorSubsidioCents": "0",
+        "propVacationDaysHund": "1091",
+        "propVacationCents": "119014",
+        "propSubFeriasCents": "119014",
+        "propSubNatalCents": "119014",
+        "severanceCents": "279540",
+        "isSplitTenure": false,
+        "severanceCapped": false,
+        "pre2013Flag": false,
+        "noticeAdjustmentCents": "0",
+        "creditsSubtotalCents": "357042",
+        "totalGrossCents": "636582",
+        "irsExemptMaxCents": "599014",
+        "severanceWithinIrsExempt": true
+      },
+      "derivation": [
+        "Post-May 2023 pro-rata: 2024-01-01 to 2026-06-30 inclusive = 2 yrs + 181/365 yrs",
+        "€2,400/30 = €80/day × 14 × (2 + 181/365) = €2,795.40 (279540 cents; LAW-SPEC approximate 2.5y = €2,800.00)"
+      ]
+    },
+    {
+      "id": "PT-LAW-SPEC-CASE4A-EMPLOYER-0P5Y",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 363.º"
+      ],
+      "input": {
+        "reason": "dismissal",
+        "baseSalary": "1500",
+        "diuturnidades": "0",
+        "startDate": "2026-01-01",
+        "endDate": "2026-06-30",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "tenureYears": "0",
+        "tenureMonths": "6",
+        "statutoryNoticeDays": "15",
+        "sameYear": true,
+        "propVacationDaysHund": "1200"
+      },
+      "derivation": [
+        "< 1 year employer notice (Art. 363.º) = 15 days",
+        "Same-year admission 6 complete months × 2 days/month = 12.00 vacation days"
+      ]
+    },
+    {
+      "id": "PT-LAW-SPEC-CASE4B-EMPLOYER-10Y",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 363.º"
+      ],
+      "input": {
+        "reason": "dismissal",
+        "baseSalary": "2000",
+        "diuturnidades": "0",
+        "startDate": "2016-06-01",
+        "endDate": "2026-05-31",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "tenureYears": "10",
+        "statutoryNoticeDays": "75",
+        "isSplitTenure": true
+      },
+      "derivation": [
+        ">= 10 years employer notice (Art. 363.º) = 75 days",
+        "Mixed pre/post May 2023 tenure flagged isSplitTenure = true"
+      ]
+    },
+    {
+      "id": "PT-LAW-SPEC-CASE5A-RESIGN-1P5Y",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 400.º"
+      ],
+      "input": {
+        "reason": "resignation",
+        "baseSalary": "1500",
+        "diuturnidades": "0",
+        "startDate": "2025-01-01",
+        "endDate": "2026-06-30",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "severanceCents": "0",
+        "statutoryNoticeDays": "30"
+      },
+      "derivation": [
+        "Employee resignation <= 2 yrs (Art. 400.º): 30 days notice, €0 severance"
+      ]
+    },
+    {
+      "id": "PT-LAW-SPEC-CASE5B-RESIGN-4Y",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 400.º"
+      ],
+      "input": {
+        "reason": "resignation",
+        "baseSalary": "1500",
+        "diuturnidades": "0",
+        "startDate": "2022-06-01",
+        "endDate": "2026-05-31",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "tenureYears": "4",
+        "severanceCents": "0",
+        "statutoryNoticeDays": "60"
+      },
+      "derivation": [
+        "Employee resignation > 2 yrs (Art. 400.º): 60 days notice, €0 severance"
+      ]
+    },
+    {
+      "id": "PT-FIXED-TERM-24D-2Y",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 344.º n.º 2"
+      ],
+      "input": {
+        "reason": "fixedTerm",
+        "baseSalary": "1500",
+        "diuturnidades": "0",
+        "startDate": "2024-01-01",
+        "endDate": "2025-12-31",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "tenureYears": "2",
+        "statutoryNoticeDays": "15",
+        "severanceCents": "240000"
+      },
+      "derivation": [
+        "Fixed-term expiry post-May 2023 (Art. 344.º n.º 2): €1,500/30 = €50/day × 24 × 2 = €2,400.00 (240000 cents)",
+        "Employer notice = 15 days"
+      ]
+    },
+    {
+      "id": "PT-CAP-20X-RMMG-2026",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 366.º n.º 2",
+        "S2: ACT RMMG 2026 €920"
+      ],
+      "input": {
+        "reason": "dismissal",
+        "baseSalary": "30000",
+        "diuturnidades": "0",
+        "startDate": "2024-01-01",
+        "endDate": "2025-12-31",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "severanceCapped": true,
+        "dailySeveranceCents": "61333",
+        "severanceCents": "1717333"
+      },
+      "derivation": [
+        "2026 RMMG = €920 -> 20× RMMG monthly cap = €18,400.00 -> daily = €613.33 (61333 cents)",
+        "2 exact yrs × 14 × €18,400 / 30 = €17,173.33 (1717333 cents)"
+      ]
+    },
+    {
+      "id": "PT-SPLIT-AGENDA-2023-05-01",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Lei n.º 13/2023 (Agenda do Trabalho Digno)"
+      ],
+      "input": {
+        "reason": "dismissal",
+        "baseSalary": "1800",
+        "diuturnidades": "0",
+        "startDate": "2022-05-01",
+        "endDate": "2024-04-30",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "tenureYears": "2",
+        "isSplitTenure": true,
+        "preDays": "365",
+        "postDays": "366",
+        "severanceCents": "156016"
+      },
+      "derivation": [
+        "2022-05-01..2023-04-30 = 365 pre-Agenda days at 12 d/yr; 2023-05-01..2024-04-30 = 366 post-Agenda leap days at 14 d/yr",
+        "Exact rational: round_half_up(180000 * 2 * (365*12 + 366*14) / (30 * 731)) = 156016 cents (€1,560.16)"
+      ]
+    },
+    {
+      "id": "PT-SAME-YEAR-ADMISSION-10D",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 239.º"
+      ],
+      "input": {
+        "reason": "dismissal",
+        "baseSalary": "1100",
+        "diuturnidades": "0",
+        "startDate": "2026-02-01",
+        "endDate": "2026-06-30",
+        "unusedVacationDays": "10",
+        "priorSubsidioPaid": false,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "sameYear": true,
+        "propVacationDaysHund": "1000",
+        "unusedPriorVacationCents": "0",
+        "unusedPriorSubsidioCents": "0",
+        "propVacationCents": "50000"
+      },
+      "derivation": [
+        "Same-year admission ignores prior-year unused vacation; 5 complete months × 2 = 10 days",
+        "10/22 × €1,100 = €500.00 (50000 cents)"
+      ]
+    },
+    {
+      "id": "PT-RESIGN-SHORTFALL-DEDUCT",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 401.º"
+      ],
+      "input": {
+        "reason": "resignation",
+        "baseSalary": "1500",
+        "diuturnidades": "0",
+        "startDate": "2025-01-01",
+        "endDate": "2026-06-30",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "10",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "severanceCents": "0",
+        "statutoryNoticeDays": "30",
+        "noticeAdjustmentCents": "-50000"
+      },
+      "derivation": [
+        "Missing 10 days notice on resignation: −(€1,500 / 30) × 10 = −€500.00 (−50000 cents)"
+      ]
+    },
+    {
+      "id": "PT-FLOAT-CORRECTION-NOTICE-HALF-UP",
+      "kind": "rounding-edge",
+      "origin": "historical-regression",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 363.º",
+        "pt-rescisao-calc 10k differential audit"
+      ],
+      "input": {
+        "reason": "dismissal",
+        "baseSalary": "1440,57",
+        "diuturnidades": "0",
+        "startDate": "2028-04-08",
+        "endDate": "2033-10-24",
+        "unusedVacationDays": "6.02",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": true,
+        "duodecimos": false,
+        "noticeShortfallDays": "85",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "noticeAdjustmentCents": "408162",
+        "totalGrossCents": "1054988"
+      },
+      "derivation": [
+        "Exact rational notice shortfall: (144057 * 85) / 30 = 12244845 / 30 = 408161.5 cents",
+        "HALF_UP gives 408162 cents (€4,081.62); legacy float (144057 / 30) * 85 = 408161.49999999994 rounded down to 408161",
+        "Total gross corrects from legacy 1054987 to exact 1054988 cents (€10,549.88)"
+      ]
+    },
+    {
+      "id": "PT-FLOAT-CORRECTION-FIXED-TERM-45D",
+      "kind": "rounding-edge",
+      "origin": "historical-regression",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 363.º & 344.º",
+        "pt-rescisao-calc 10k differential audit"
+      ],
+      "input": {
+        "reason": "fixedTerm",
+        "baseSalary": "4922,43",
+        "diuturnidades": "0",
+        "startDate": "2027-04-29",
+        "endDate": "2035-07-27",
+        "unusedVacationDays": "7.32",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": true,
+        "noticeShortfallDays": "45",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "noticeAdjustmentCents": "738365",
+        "totalGrossCents": "4429849"
+      },
+      "derivation": [
+        "Exact rational notice shortfall: (492243 * 45) / 30 = 738364.5 cents -> HALF_UP = 738365",
+        "Legacy float (492243 / 30) * 45 = 738364.4999999999 rounded down to 738364",
+        "Total gross corrects from legacy 4429848 to exact 4429849 cents (€44,298.49)"
+      ]
+    },
+    {
+      "id": "PT-FLOAT-CORRECTION-DIUT-75D",
+      "kind": "rounding-edge",
+      "origin": "historical-regression",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 363.º",
+        "pt-rescisao-calc 10k differential audit"
+      ],
+      "input": {
+        "reason": "dismissal",
+        "baseSalary": "1322,38",
+        "diuturnidades": "671,11",
+        "startDate": "2035-09-29",
+        "endDate": "2045-12-31",
+        "unusedVacationDays": "37.44",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "75",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "noticeAdjustmentCents": "498373",
+        "totalGrossCents": "2389930"
+      },
+      "derivation": [
+        "Exact rational notice shortfall: ((132238 + 67111) * 75) / 30 = 498372.5 cents -> HALF_UP = 498373",
+        "Legacy float (199349 / 30) * 75 = 498372.49999999994 rounded down to 498372",
+        "Total gross corrects from legacy 2389929 to exact 2389930 cents (€23,899.30)"
+      ]
+    },
+    {
+      "id": "PT-RESIGN-EXACT-2Y-30D",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "pt-ct-2025-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Código do Trabalho Art. 400.º"
+      ],
+      "input": {
+        "reason": "resignation",
+        "baseSalary": "1500",
+        "diuturnidades": "0",
+        "startDate": "2024-01-01",
+        "endDate": "2025-12-31",
+        "unusedVacationDays": "0",
+        "priorSubsidioPaid": true,
+        "currentSubFeriasPaid": false,
+        "duodecimos": false,
+        "noticeShortfallDays": "0",
+        "smnYear": "2026"
+      },
+      "expected": {
+        "tenureYears": "2",
+        "tenureMonths": "0",
+        "tenureDays": "0",
+        "severanceCents": "0",
+        "statutoryNoticeDays": "30"
+      },
+      "derivation": [
+        "Exact 2 years inclusive (2024-01-01 to 2025-12-31): Art. 400.º requires 30 days for <= 2 yrs and 60 days strictly > 2 yrs",
+        "Kills gt-to-gte mutation on resignation notice threshold"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "PT-CT-AMOUNT-001: Non-negative EUR cents up to €1,000,000.00 with comma decimal and optional dot/space grouping",
+      "digits": 2,
+      "decimal": ",",
+      "group": ".",
+      "allowGrouping": true,
+      "allowSpaceGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "100000000",
+      "grouped": [
+        "1.234,56",
+        123456
+      ],
+      "extra": [
+        [
+          "1 800,50",
+          180050
+        ],
+        [
+          "1800,50",
+          180050
+        ],
+        [
+          "1800.50",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "1000000,00",
+          100000000
+        ],
+        [
+          "1000000,01",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "baseSalaryField": {
+        "basis": "PT-RESCISAO-CALC-P2-001: Invalid or negative baseSalary retracts totalGrossCents and recovers cleanly",
+        "field": "baseSalary",
+        "outputId": "totalGrossCents",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "1800",
+          567593
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "abc",
+            null
+          ],
+          [
+            "1.23",
+            null
+          ],
+          [
+            "1000000,01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "1800",
+            567593
+          ]
+        ]
+      },
+      "unusedVacationDaysField": {
+        "basis": "PT-CT-FIELD-VAC-001: Unused vacation days 0..60.00 retract on negative, >60, or >2 decimals",
+        "field": "unusedVacationDays",
+        "outputId": "unusedPriorVacationCents",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "5",
+          40909
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-0.5",
+            null
+          ],
+          [
+            "60.01",
+            null
+          ],
+          [
+            "1.555",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "5",
+            40909
+          ]
+        ]
+      },
+      "dateOrderField": {
+        "basis": "PT-CT-FIELD-DATE-001: Reversed dates or nonexistent calendar day retract totalGrossCents",
+        "field": "endDate",
+        "outputId": "totalGrossCents",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "2026-06-30",
+          567593
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "2023-05-31",
+            null
+          ],
+          [
+            "2023-02-29",
+            null
+          ],
+          [
+            "2026-06-30",
+            567593
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "employerNotice1yBoundary": {
+        "basis": "PT-CT-ART363-1Y: Employer notice jumps from 15d (<1y) to 30d (>=1y)",
+        "field": "endDate",
+        "outputId": "statutoryNoticeDays",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "startDate": "2025-01-01",
+            "endDate": "2025-12-30"
+          },
+          15
+        ],
+        "at": [
+          {
+            "startDate": "2025-01-01",
+            "endDate": "2025-12-31"
+          },
+          30
+        ],
+        "after": [
+          {
+            "startDate": "2025-01-01",
+            "endDate": "2026-01-01"
+          },
+          30
+        ]
+      },
+      "employerNotice5yBoundary": {
+        "basis": "PT-CT-ART363-5Y: Employer notice jumps from 30d (<5y) to 60d (>=5y)",
+        "field": "endDate",
+        "outputId": "statutoryNoticeDays",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "startDate": "2021-01-01",
+            "endDate": "2025-12-30"
+          },
+          30
+        ],
+        "at": [
+          {
+            "startDate": "2021-01-01",
+            "endDate": "2025-12-31"
+          },
+          60
+        ],
+        "after": [
+          {
+            "startDate": "2021-01-01",
+            "endDate": "2026-01-01"
+          },
+          60
+        ]
+      },
+      "employerNotice10yBoundary": {
+        "basis": "PT-CT-ART363-10Y: Employer notice jumps from 60d (<10y) to 75d (>=10y)",
+        "field": "endDate",
+        "outputId": "statutoryNoticeDays",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "startDate": "2016-01-01",
+            "endDate": "2025-12-30"
+          },
+          60
+        ],
+        "at": [
+          {
+            "startDate": "2016-01-01",
+            "endDate": "2025-12-31"
+          },
+          75
+        ],
+        "after": [
+          {
+            "startDate": "2016-01-01",
+            "endDate": "2026-01-01"
+          },
+          75
+        ]
+      },
+      "employeeNotice2yBoundary": {
+        "basis": "PT-CT-ART400-2Y: Resignation notice jumps from 30d (<=2y) to 60d (>2y)",
+        "field": "endDate",
+        "outputId": "statutoryNoticeDays",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "reason": "resignation",
+            "startDate": "2024-01-01",
+            "endDate": "2025-12-30"
+          },
+          30
+        ],
+        "at": [
+          {
+            "reason": "resignation",
+            "startDate": "2024-01-01",
+            "endDate": "2025-12-31"
+          },
+          30
+        ],
+        "after": [
+          {
+            "reason": "resignation",
+            "startDate": "2024-01-01",
+            "endDate": "2026-01-01"
+          },
+          60
+        ]
+      },
+      "rmmg20xCapBoundary": {
+        "basis": "PT-CT-ART366-20X-CAP: 2026 20× RMMG monthly ceiling = €18,400.00",
+        "field": "baseSalary",
+        "outputId": "severanceCapped",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "baseSalary": "18399,99",
+            "startDate": "2024-01-01",
+            "endDate": "2025-12-31",
+            "unusedVacationDays": "0",
+            "smnYear": "2026"
+          },
+          false
+        ],
+        "at": [
+          {
+            "baseSalary": "18400",
+            "startDate": "2024-01-01",
+            "endDate": "2025-12-31",
+            "unusedVacationDays": "0",
+            "smnYear": "2026"
+          },
+          false
+        ],
+        "after": [
+          {
+            "baseSalary": "18400,01",
+            "startDate": "2024-01-01",
+            "endDate": "2025-12-31",
+            "unusedVacationDays": "0",
+            "smnYear": "2026"
+          },
+          true
+        ]
+      },
+      "agenda2023Boundary": {
+        "basis": "PT-LEI-13-2023-MAY1: Split tenure flips true only when startDate < 2023-05-01 and endDate >= 2023-05-01",
+        "field": "startDate",
+        "outputId": "isSplitTenure",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "startDate": "2023-04-30",
+            "endDate": "2024-05-01"
+          },
+          true
+        ],
+        "at": [
+          {
+            "startDate": "2023-05-01",
+            "endDate": "2024-05-01"
+          },
+          false
+        ],
+        "after": [
+          {
+            "startDate": "2023-05-02",
+            "endDate": "2024-05-01"
+          },
+          false
+        ]
+      }
+    }
+  }
+}
